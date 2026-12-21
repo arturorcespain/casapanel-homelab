@@ -17,6 +17,7 @@ repo o desde /docs.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -42,10 +43,10 @@ def generar(destino: Path) -> Path:
     html = html.replace('src="/static/', 'src="./')
     html = html.replace('href="/manifest.webmanifest"', 'href="./manifest.webmanifest"')
     html = html.replace('href="/icon', 'href="./icon')
-    html = html.replace(
-        '<script src="./app.js?v=0.5.0" defer></script>',
-        '<script>window.CASAPANEL_DEMO = true;</script>\n'
-        '  <script src="./app.js?v=0.5.0" defer></script>',
+    html = re.sub(
+        r'<script src="\./app\.js\?v=[^"]+" defer></script>',
+        lambda m: '<script>window.CASAPANEL_DEMO = true;</script>\n  ' + m.group(0),
+        html,
     )
     indice.write_text(html, encoding="utf-8")
 

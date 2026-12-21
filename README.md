@@ -18,6 +18,7 @@ una pequeña red social de casa.
 ![Inicio con perfil y actividad de la familia](docs/assets/inicio-perfil.svg)
 ![La app en el móvil](docs/assets/app-movil.svg)
 ![Panel de administrador: crear secciones](docs/assets/administrar.svg)
+![Sorteos con historial, menú, casa al día y tiempo](docs/assets/novedades-060.svg)
 ![Mover, buscar, días especiales y sorteo familiar](docs/assets/novedades-050.svg)
 ![Entrar con tu usuario](docs/assets/login.svg)
 
@@ -42,25 +43,41 @@ una pequeña red social de casa.
   compartir la lista; recordatorios que se **posponen** 10 min o 1 h y
   vista de la semana; notas con color y **foto adjunta**; Inicio y color
   de acento **a tu manera** en cada cuenta.
-- **Caprichos de casa** 🎉: confeti al terminar las tareas o la compra
-  (nunca con movimiento reducido ni letra grande), sorteo «¿Quién friega
-  hoy?», **días especiales** con cuenta atrás (plantilla 🎂 en
-  Administrar), frase del día editable e insignias familiares en tu
-  perfil.
+- **🎲 Sorteos de la casa**: ¿Quién friega hoy?, sacar la basura, cocinar
+  el domingo, elegir película… Se crean y editan como categorías
+  (participantes, cada día/semana/cuando queráis, **rueda justa** que
+  reparte según el historial o azar puro), con «✓ Ya está hecho»,
+  rehacer con ruleta de avatares e **historial de resultados antiguos**
+  con fechas y quién lo hizo. Resumen en Inicio y Familia.
+- **🗓️ Calendario familiar** mensual con tareas, recordatorios, días
+  especiales, vencimientos y sorteos en una sola vista.
+- **🍽️ Menú semanal** con comida y cena por día e ingredientes que pasan
+  a la compra con un botón, sin duplicar.
+- **🔧 Casa al día**: caldera, ITV, seguros y documentos con fecha, aviso
+  en Inicio antes de que venzan y renovación de un toque.
+- **🌤️ Tiempo de hoy en Inicio** (Open-Meteo, sin clave; ciudad elegida
+  por el admin, con caché y sin romper nada si no hay internet) y barras
+  de progreso de compra y tareas.
+- **Caprichos de casa** 🎉: confeti al terminar las tareas o la compra,
+  **días especiales** con cuenta atrás (plantilla 🎂 en Administrar),
+  frase del día editable e insignias familiares en tu perfil.
 - **🏷️ «Creado por» con avatar** en cada tarjeta compartida y
   **Actividad de la familia** en Inicio: quién añadió o terminó qué.
 - **🛠️ Administrar** (solo admin): personas de la casa, **secciones nuevas
   sin tocar código** (nombre, icono, color y cómo funciona: lista con
   casillas, notas, recordatorios con hora o contactos con llamada),
-  ocultar/reordenar/editar secciones, frase del día, comprobar
-  actualizaciones y copia de
-  seguridad. Al guardar, la sección aparece al instante para todos.
+  ocultar/reordenar/editar secciones, frase del día, ciudad del tiempo,
+  comprobar actualizaciones y copia de seguridad. Al guardar, la sección
+  aparece al instante para todos.
 - **📱 Para tus padres, app Android** con icono y sin barra de navegador,
   que **se actualiza sola** avisando en pantalla cuando publicas una APK
   nueva en tu servidor. **Para tu iPhone**, web instalable (PWA) que se
   actualiza sola al abrirla.
-- **♿ Pensado para padres**: letra grande, alto contraste, botones enormes,
-  ayuda paso a paso y **sin animaciones** ni rectángulos azules al pulsar.
+- **♿ Pensado para padres**: letra grande, alto contraste, botones enormes
+  y ayuda paso a paso. **Animaciones útiles y cortas** (entrar en una
+  página, marcar hecho, arrastrar, avisos, progreso, ruleta del sorteo),
+  sin rectángulos azules al pulsar y apagables en Mi perfil; se apagan
+  solas con la letra grande o el movimiento reducido.
 - **🦀 Motor Rust**: binario único, arranque instantáneo, SQLite incluido,
   sin dependencias que instalar en el servidor.
 

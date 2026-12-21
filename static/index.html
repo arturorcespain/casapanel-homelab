@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Inicio · CasaPanel Homelab</title>
-  <meta name="description" content="CasaPanel Homelab: el panel familiar de tu servidor doméstico. Compra, tareas, recordatorios, notas, familia y ayuda, cada cosa en su propia página, en móvil, tablet y ordenador.">
+  <meta name="description" content="CasaPanel Homelab: el panel familiar de tu servidor doméstico. Compra, tareas, recordatorios, notas, familia, sorteos, calendario, menú, casa al día y ayuda, cada cosa en su propia página, en móvil, tablet y ordenador.">
   <meta name="theme-color" content="#6366f1">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon-192.png">
-  <link rel="stylesheet" href="/static/styles.css?v=0.5.0">
+  <link rel="stylesheet" href="/static/styles.css?v=0.6.0">
   <script>
     /* Aplica tema y modo accesible antes de pintar: sin parpadeos. */
     (function () {
@@ -29,6 +29,42 @@
   </script>
 </head>
 <body>
+
+  <!-- Intro ARC: animación de apertura en blanco y negro (2,4 s).
+       Se salta tocando, con letra grande o con movimiento reducido. -->
+  <div id="intro-arc" class="intro-arc" role="presentation" aria-hidden="true">
+    <div class="intro-marco">
+      <span class="intro-esquina esquina-tl"></span>
+      <span class="intro-esquina esquina-tr"></span>
+      <span class="intro-esquina esquina-bl"></span>
+      <span class="intro-esquina esquina-br"></span>
+      <div class="intro-fila">
+        <span class="intro-foto">
+          <img src="/static/arc-perfil.svg" alt="">
+          <span class="intro-anillo"></span>
+          <span class="intro-orbita"><i></i></span>
+        </span>
+        <span class="intro-letras"><span data-letra="A">A</span><span data-letra="R">R</span><span data-letra="C">C</span></span>
+      </div>
+      <span class="intro-linea"></span>
+      <span class="intro-usuario">@arturorcc</span>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var intro = document.getElementById("intro-arc");
+      if (!intro) return;
+      var sinAnimacion = false;
+      try {
+        sinAnimacion = localStorage.getItem("casapanel-accesible") === "1" ||
+          matchMedia("(prefers-reduced-motion: reduce)").matches;
+      } catch (e) {}
+      if (sinAnimacion) { intro.remove(); return; }
+      var cerrar = function () { intro.classList.add("intro-fuera"); setTimeout(function () { intro.remove(); }, 320); };
+      intro.addEventListener("click", cerrar);
+      setTimeout(cerrar, 2400);
+    })();
+  </script>
   <a class="saltar" href="#vista">Saltar al contenido</a>
 
   <div class="app">
@@ -122,6 +158,6 @@
   <noscript>
     <p style="padding:2rem;font-family:sans-serif">CasaPanel necesita JavaScript para funcionar. Actívalo en tu navegador, por favor.</p>
   </noscript>
-  <script src="/static/app.js?v=0.5.0" defer></script>
+  <script src="/static/app.js?v=0.6.0" defer></script>
 </body>
 </html>

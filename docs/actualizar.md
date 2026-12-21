@@ -41,7 +41,7 @@ socket de Docker, así que actívalo solo si te compensa.
 ## Publicar una versión nueva de la app Android
 
 1. Sube `versionCode` y `versionName` en `android/AndroidManifest.xml`
-   (la 0.5.0 es el 500; la siguiente podría ser 501 / 0.5.1) y compila
+   (la 0.6.0 es el 600; la siguiente podría ser 601 / 0.6.1) y compila
    con `./android/compilar.sh`, **siempre con la misma clave de firma**
    (`dist/casapanel.keystore`; sin ella Android no deja actualizar
    encima). El script deja `dist/CasaPanel.apk` y `dist/version.json`
@@ -50,7 +50,7 @@ socket de Docker, así que actívalo solo si te compensa.
    `CasaPanel.apk` y `version.json`:
 
    ```json
-   {"versionCode": 501, "versionName": "0.5.1", "notas": "Qué cambia"}
+   {"versionCode": 601, "versionName": "0.6.1", "notas": "Qué cambia"}
    ```
 
    Desde el host, por ejemplo:
@@ -71,4 +71,4 @@ workflow que lo automatiza está en
 subir archivos de `.github/workflows`, pégalo tú una vez desde la web de
 GitHub (Actions → New workflow) si quieres que se haga solo al crear una
 etiqueta `vX.Y.Z`. Sin workflow, el paso manual es: Releases → Draft a new
-release → etiqueta `v0.5.0` → adjuntar binario, APK y checksums.
+release → etiqueta `v0.6.0` → adjuntar binario, APK y checksums.

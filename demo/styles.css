@@ -1,4 +1,4 @@
-/* CasaPanel Homelab 0.5.0 — diseño visual por aplicaciones.
+/* CasaPanel Homelab 0.6.0 — diseño visual por aplicaciones.
    Sin dependencias: CSS moderno con variables, temas claro/oscuro,
    modo accesible y tres disposiciones (móvil / tablet / ordenador). */
 
@@ -762,3 +762,251 @@ html[data-tema="oscuro"] .etiqueta.prioridad-alta { background: #450a0a; color: 
   .semana { grid-template-columns: 1fr; }
   #btn-tema { display: none; }
 }
+
+/* ---------- 0.6.0: sorteos, calendario, menú, casa, tiempo ---------- */
+.tarjeta-cabecera {
+  display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin-bottom: .6rem;
+}
+.tarjeta-cabecera h2 { margin: 0; flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.sorteos-mini { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.sorteos-mini li {
+  display: flex; align-items: center; gap: .8rem; min-width: 0;
+  background: var(--superficie-2); border: 1px solid var(--borde);
+  border-radius: var(--radio-s); padding: .6rem .8rem;
+}
+.sorteo-mini-icono { font-size: 1.5rem; line-height: 1; flex: 0 0 auto; }
+.sorteo-mini-texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sorteo-mini-texto small { display: block; color: var(--texto-suave); font-weight: 650; }
+.tiempo-hoy, .menu-hoy { display: flex; gap: 1rem; align-items: center; }
+.menu-hoy { text-decoration: none; color: var(--texto); }
+.tiempo-icono { font-size: 2.4rem; line-height: 1; flex: 0 0 auto; }
+.tiempo-texto { min-width: 0; overflow-wrap: anywhere; }
+.tiempo-texto strong { font-size: 1.25rem; }
+.tiempo-texto small, .menu-hoy small { display: block; color: var(--texto-suave); font-weight: 650; }
+.progreso-casa { display: grid; gap: .7rem; margin-bottom: 1rem; }
+.progreso-linea { display: grid; gap: .25rem; }
+.progreso-linea .barra-progreso { margin-top: 0; }
+.sorteos-lista { display: grid; gap: 1rem; }
+.sorteo-tarjeta { border-top: 6px solid transparent; background:
+  linear-gradient(var(--superficie), var(--superficie)) padding-box,
+  var(--grad, var(--primario)) border-box; }
+.sorteo-actual {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  background: var(--superficie-2); border: 1px solid var(--borde);
+  border-radius: var(--radio); padding: .9rem 1rem; margin: .7rem 0;
+}
+.sorteo-actual small { display: block; color: var(--texto-suave); font-weight: 700; }
+.sorteo-nombre { font-size: 1.7rem; line-height: 1.15; overflow-wrap: anywhere; }
+.participante-opcion { display: inline-flex; align-items: center; gap: .45rem; }
+.historial { margin-top: .9rem; }
+.historial summary {
+  cursor: pointer; font-weight: 800; min-height: 48px;
+  display: flex; align-items: center; padding: .4rem .2rem;
+}
+.historial-sorteo { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .45rem; }
+.historial-sorteo li {
+  display: flex; align-items: center; gap: .7rem; min-width: 0;
+  border-top: 1px solid var(--borde); padding-top: .45rem;
+}
+.historial-sorteo small { display: block; color: var(--texto-suave); font-weight: 650; }
+.cal-cabecera {
+  display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin-bottom: .8rem;
+}
+.cal-titulo { flex: 1 1 180px; text-align: center; margin: 0; font-size: 1.45rem; }
+.cal-volver { text-align: center; margin: 0 0 .8rem; }
+.cal-semana, .cal-rejilla {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4rem;
+}
+.cal-semana { text-align: center; font-weight: 800; color: var(--texto-suave); margin-bottom: .4rem; }
+.cal-dia {
+  min-height: 76px; border: 1px solid var(--borde); border-radius: var(--radio-s);
+  background: var(--superficie); color: var(--texto); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: .25rem;
+  padding: .45rem .2rem; font: inherit; min-width: 0;
+}
+.cal-dia.vacio { background: transparent; border-color: transparent; cursor: default; }
+.cal-dia.hoy { border: 2.5px solid var(--primario); }
+.cal-dia.elegido { background: var(--fondo-suave); outline: 2px solid var(--primario); outline-offset: -2px; }
+.cal-numero { font-weight: 850; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.cal-puntos { display: flex; gap: .1rem; flex-wrap: wrap; justify-content: center; font-size: .95rem; line-height: 1.2; }
+.cal-leyenda { margin-top: .8rem; }
+.cal-evento-icono { font-size: 1.5rem; line-height: 1; flex: 0 0 auto; }
+.menu-acciones { margin-bottom: .8rem; }
+.menu-semana {
+  display: grid; gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+.menu-dia.hoy { outline: 2.5px solid #f59e0b; outline-offset: -2.5px; }
+.menu-dia > h2 { margin-top: 0; }
+.menu-plato {
+  border-top: 1px solid var(--borde); padding: .8rem 0 .4rem; position: relative;
+}
+.menu-plato h3 { margin: 0 0 .35rem; color: var(--texto-suave); }
+.menu-nombre { font-size: 1.2rem; font-weight: 800; margin: .2rem 0; overflow-wrap: anywhere; }
+.menu-ingredientes { color: var(--texto-suave); margin: .3rem 0; overflow-wrap: anywhere; }
+.menu-plato .fila-acciones { justify-content: flex-start; }
+.vencimiento .fila-acciones { justify-content: flex-end; }
+
+/* ---------- Animaciones útiles (cortas, <300 ms) ----------
+   Ayudan a seguir el cambio: entrar en una página, marcar hecho,
+   arrastrar, avisos y progreso. Se apagan con «Animaciones: no» en
+   Mi perfil, con la letra grande y con prefers-reduced-motion.
+   Sin rectángulo azul: el foco sigue siendo solo de teclado. */
+@keyframes vista-entra {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tarjeta-entra {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes casilla-pop {
+  0% { transform: scale(.82); }
+  60% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+@keyframes toast-entra {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ruleta-gira {
+  from { transform: scale(.94); }
+  to { transform: scale(1.04); }
+}
+.vista-entra { animation: vista-entra 220ms ease-out; }
+.vista-entra .tarjeta, .vista-entra .tarjeta-app, .vista-entra .fila,
+.vista-entra .nota, .vista-entra .menu-dia {
+  animation: tarjeta-entra 260ms ease-out backwards;
+}
+.vista-entra .rejilla-apps > :nth-child(2), .vista-entra .rejilla > :nth-child(2),
+.vista-entra .sorteos-lista > :nth-child(2) { animation-delay: 35ms; }
+.vista-entra .rejilla-apps > :nth-child(3), .vista-entra .rejilla > :nth-child(3),
+.vista-entra .sorteos-lista > :nth-child(3) { animation-delay: 70ms; }
+.vista-entra .rejilla-apps > :nth-child(4), .vista-entra .rejilla > :nth-child(4),
+.vista-entra .sorteos-lista > :nth-child(4) { animation-delay: 105ms; }
+.vista-entra .rejilla-apps > :nth-child(n+5), .vista-entra .rejilla > :nth-child(n+5),
+.vista-entra .sorteos-lista > :nth-child(n+5) { animation-delay: 140ms; }
+.casilla { transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease; }
+.casilla:active { transform: scale(.92); }
+.fila.hecho .casilla { animation: casilla-pop 260ms ease-out; }
+.fila.hecho .fila-titulo {
+  text-decoration-line: line-through;
+  text-decoration-thickness: 2.5px;
+  transition: opacity 200ms ease;
+}
+.fila, .tarjeta, .tarjeta-app, .btn, .nav-item, .nav-movil-item, .chip {
+  transition: box-shadow 200ms ease, background-color 200ms ease,
+    color 200ms ease, transform 160ms ease, opacity 200ms ease;
+}
+.tarjeta-app:hover, .chip:hover { transform: translateY(-2px); }
+.btn:active, .tarjeta-app:active, .chip:active { transform: scale(.98); }
+.arrastrando {
+  transform: scale(1.02); opacity: .92; position: relative; z-index: 5;
+}
+[data-orden-lista] [data-orden-id] { transition: transform 180ms ease, box-shadow 180ms ease; }
+.toast { animation: toast-entra 220ms ease-out; transition: opacity 180ms ease, transform 180ms ease; }
+.toast.saliendo { opacity: 0; transform: translateY(10px); }
+.barra-progreso span { transition: width 280ms ease-out; }
+.sorteo-nombre.ruleta { display: inline-block; animation: ruleta-gira 85ms ease-in-out infinite alternate; }
+.skeleton .linea { animation: esqueleto 1.1s ease-in-out infinite alternate; }
+@keyframes esqueleto { from { background-position: 0 0; } to { background-position: 100% 0; } }
+html.sin-animaciones *, html.sin-animaciones *::before, html.sin-animaciones *::after,
+html.accesible *, html.accesible *::before, html.accesible *::after {
+  animation: none !important; transition: none !important;
+}
+@media (max-width: 680px) {
+  .cal-dia { min-height: 62px; border-radius: 12px; }
+  .cal-puntos { font-size: .82rem; }
+  .cal-cabecera .btn { flex: 1 1 auto; }
+  .sorteo-nombre { font-size: 1.45rem; }
+  .menu-acciones .btn { flex: 1 1 100%; }
+}
+
+/* ---------- Intro ARC (apertura, blanco y negro, 2,4 s) ---------- */
+.intro-arc {
+  position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
+  background:
+    radial-gradient(circle, rgba(0,0,0,.13) 1.4px, transparent 1.5px) 0 0 / 44px 44px,
+    #f8f8f6;
+  color: #0c0c0c; cursor: pointer;
+  transition: opacity .3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.intro-arc.intro-fuera { opacity: 0; pointer-events: none; }
+.intro-marco { position: relative; padding: clamp(1.4rem, 6vw, 3rem); text-align: center; }
+.intro-esquina {
+  position: absolute; width: 26px; height: 26px; opacity: 0;
+  animation: intro-esquina .5s ease .35s forwards;
+}
+.esquina-tl { top: 0; left: 0; border-top: 3px solid #0c0c0c; border-left: 3px solid #0c0c0c; }
+.esquina-tr { top: 0; right: 0; border-top: 3px solid #0c0c0c; border-right: 3px solid #0c0c0c; }
+.esquina-bl { bottom: 0; left: 0; border-bottom: 3px solid #0c0c0c; border-left: 3px solid #0c0c0c; }
+.esquina-br { bottom: 0; right: 0; border-bottom: 3px solid #0c0c0c; border-right: 3px solid #0c0c0c; }
+@keyframes intro-esquina { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+.intro-fila { display: flex; align-items: center; gap: clamp(1rem, 5vw, 2.2rem); }
+.intro-foto {
+  position: relative; flex: none; width: clamp(104px, 30vw, 168px); aspect-ratio: 1;
+  animation: intro-foto .95s cubic-bezier(.22,1,.36,1) both;
+}
+.intro-foto img {
+  width: 100%; height: 100%; object-fit: cover; border-radius: 50%;
+  border: 4px solid #0c0c0c; filter: grayscale(1) contrast(1.06); display: block;
+  animation: intro-foto-zoom .85s ease-out both;
+}
+.intro-anillo {
+  position: absolute; inset: -13px; border-radius: 50%;
+  border: 2px dashed rgba(12,12,12,.75);
+  animation: intro-gira 7s linear infinite, intro-aparece .4s ease .35s both;
+}
+.intro-orbita { position: absolute; inset: -13px; animation: intro-gira 2.6s linear infinite; }
+.intro-orbita i {
+  position: absolute; top: -7px; left: 50%; width: 14px; height: 14px; margin-left: -7px;
+  border-radius: 50%; background: #0c0c0c; box-shadow: inset 0 0 0 3px #f8f8f6;
+}
+@keyframes intro-foto {
+  0% { transform: translateX(clamp(70px, 22vw, 150px)) scale(.12); opacity: 0; }
+  35% { opacity: 1; }
+  55% { transform: translateX(clamp(70px, 22vw, 150px)) scale(1.14); }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes intro-foto-zoom { from { transform: scale(1.18); } to { transform: none; } }
+@keyframes intro-gira { to { transform: rotate(360deg); } }
+@keyframes intro-aparece { from { opacity: 0; } to { opacity: 1; } }
+.intro-letras {
+  display: flex; font-weight: 900; line-height: 1; letter-spacing: .01em;
+  font-size: clamp(4.2rem, 19vw, 8.5rem);
+}
+.intro-letras span {
+  position: relative; color: transparent;
+  -webkit-text-stroke: 2.5px #0c0c0c;
+  opacity: 0; animation: intro-letra .55s cubic-bezier(.22,1,.36,1) forwards;
+}
+.intro-letras span::after {
+  content: attr(data-letra); position: absolute; inset: 0; color: #0c0c0c;
+  -webkit-text-stroke: 0; clip-path: inset(0 100% 0 0);
+  animation: intro-relleno .45s ease forwards;
+}
+.intro-letras span:nth-child(1) { animation-delay: .80s; }
+.intro-letras span:nth-child(2) { animation-delay: .91s; }
+.intro-letras span:nth-child(3) { animation-delay: 1.02s; }
+.intro-letras span:nth-child(1)::after { animation-delay: .98s; }
+.intro-letras span:nth-child(2)::after { animation-delay: 1.09s; }
+.intro-letras span:nth-child(3)::after { animation-delay: 1.20s; }
+@keyframes intro-letra {
+  from { opacity: 0; transform: translate(34px, 20px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes intro-relleno { to { clip-path: inset(0 0 0 0); } }
+.intro-linea {
+  display: block; height: 4px; background: #0c0c0c; margin: 1.1rem auto 0;
+  width: 0; animation: intro-linea .45s ease-in-out 1.28s forwards;
+}
+@keyframes intro-linea { to { width: min(78%, 460px); } }
+.intro-usuario {
+  display: block; margin-top: .8rem; font-weight: 700; letter-spacing: .32em;
+  font-size: clamp(.85rem, 3.6vw, 1.15rem); color: #262626; opacity: 0;
+  animation: intro-usuario .42s ease 1.5s forwards;
+}
+@keyframes intro-usuario { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+html.accesible .intro-arc { display: none; }
+@media (prefers-reduced-motion: reduce) { .intro-arc { display: none; } }

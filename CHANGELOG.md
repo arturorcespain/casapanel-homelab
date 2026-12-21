@@ -4,6 +4,48 @@ Todos los cambios relevantes de CasaPanel Homelab se anotan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el versionado es [semántico](https://semver.org/lang/es/).
 
+## [0.6.0] - 2026-12-21
+
+### Añadido
+- **Intro ARC de apertura**: animación en blanco y negro de 2,4 s al
+  abrir CasaPanel (foto redonda con anillo girando y letras ARC que
+  pasan de contorno a relleno), hecha en CSS sin vídeo para que pese
+  poco y se vea nítida en móvil y ordenador. Se salta tocando y no
+  sale con letra grande ni con movimiento reducido.
+- **🎲 Sorteos como categorías de verdad**: varios sorteos (¿Quién friega
+  hoy?, Sacar la basura, Cocinar el domingo, Elegir película y los que
+  cree la familia), editables (nombre, icono, color, participantes,
+  frecuencia diaria/semanal/manual, **rueda justa** que reparte según el
+  historial o **azar puro**), ocultables, reordenables y borrables con
+  doble toque. Cada uno muestra a quién le toca con su avatar, botón
+  «✓ Ya está hecho», «Rehacer sorteo» (admin o a quien le había tocado,
+  con ruleta de avatares) e **historial de resultados antiguos** con
+  fechas y quién lo hizo. El antiguo «¿Quién friega hoy?» se migra solo
+  a este sistema. Resumen en Inicio y Familia.
+- **🗓️ Calendario familiar mensual** que junta tareas con fecha,
+  recordatorios, días especiales, vencimientos y sorteos; toca un día
+  para ver qué hay.
+- **🍽️ Menú semanal** (comida y cena por día) con ingredientes que pasan
+  a la lista de la compra con un botón, sin duplicar.
+- **🌤️ Tiempo de hoy en Inicio** (Open-Meteo, sin clave): ciudad elegida
+  por el admin en Administrar, caché de 30 minutos y sin bloquear nada
+  si no hay internet. En la demo, datos de ejemplo.
+- **🔧 Casa al día**: mantenimiento y documentos (caldera, ITV, seguros,
+  DNI…) con fecha, aviso anticipado en Inicio y botón «Renovar» que suma
+  los meses. Editable, duplicable y reordenable.
+- **Animaciones útiles y cortas** (<300 ms): transición entre páginas,
+  tarjetas que entran escalonadas, casilla con «pop» y tachado, arrastrar
+  con sombra y escala, avisos que entran y salen, barras de progreso de
+  compra/tareas en Inicio, ruleta del sorteo y confeti pulido. Sin
+  rectángulo azul; se apagan con movimiento reducido, con la letra
+  grande o con el ajuste «Animaciones: sí/no» de Mi perfil.
+- Investigación previa de paneles familiares y apps del hogar resumida
+  en [docs/ideas.md](docs/ideas.md), con fuentes.
+- La copia de seguridad incluye sorteos con su historial, menú,
+  vencimientos y la ciudad del tiempo. El buscador también los encuentra.
+- APK Android 0.6.0 (versionCode 600), firmada con la misma clave: se
+  actualiza encima sin perder sesión.
+
 ## [0.5.0] - 2026-12-21
 
 ### Añadido

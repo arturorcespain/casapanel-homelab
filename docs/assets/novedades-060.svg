@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" font-family="system-ui,sans-serif">
+<rect width="900" height="620" rx="24" fill="#fff"/>
+<rect width="210" height="620" fill="#f7f9fd"/>
+<text x="24" y="48" font-size="22" font-weight="800" fill="#172033">🏠 CasaPanel</text>
+<g font-size="17" fill="#172033">
+<text x="24" y="110">🏠 Inicio</text>
+<text x="24" y="156">🎲 Sorteos</text>
+<text x="24" y="202">🗓️ Calendario</text>
+<text x="24" y="248">🍽️ Menú</text>
+<text x="24" y="294">🔧 Casa al día</text>
+<text x="24" y="340">🛠️ Administrar</text>
+</g>
+<text x="240" y="64" font-size="26" font-weight="800" fill="#172033">Sorteos con historial, sin discusiones</text>
+<rect x="240" y="88" width="620" height="150" rx="18" fill="#f0f9ff" stroke="#bae6fd"/>
+<text x="264" y="126" font-size="19" font-weight="800" fill="#172033">🍽️ ¿Quién friega hoy?</text>
+<circle cx="292" cy="176" r="26" fill="#ec4899"/>
+<text x="292" y="185" font-size="20" font-weight="800" fill="#fff" text-anchor="middle">M</text>
+<text x="332" y="170" font-size="15" fill="#55647c">hoy le toca a</text>
+<text x="332" y="198" font-size="24" font-weight="800" fill="#172033">Mamá</text>
+<rect x="560" y="156" width="150" height="46" rx="23" fill="#0ea5e9"/>
+<text x="635" y="185" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">✓ Ya está hecho</text>
+<rect x="722" y="156" width="114" height="46" rx="23" fill="#fff" stroke="#dfe6f2"/>
+<text x="779" y="185" font-size="16" font-weight="700" fill="#172033" text-anchor="middle">🎲 Rehacer</text>
+<g font-size="16" fill="#172033">
+<rect x="240" y="262" width="300" height="150" rx="18" fill="#fff7ed" stroke="#fed7aa"/>
+<text x="264" y="300" font-size="18" font-weight="800">🍽️ Menú de la semana</text>
+<text x="264" y="334" fill="#55647c">Hoy: lentejas con verduras</text>
+<text x="264" y="364" fill="#55647c">Cena: tortilla de patatas</text>
+<text x="264" y="396" font-weight="700">🛒 Ingredientes a la compra</text>
+<rect x="560" y="262" width="300" height="150" rx="18" fill="#f0fdfa" stroke="#99f6e4"/>
+<text x="584" y="300" font-size="18" font-weight="800">🔧 Casa al día</text>
+<text x="584" y="334" fill="#55647c">Revisión de la caldera</text>
+<text x="584" y="364" fill="#55647c">ITV del coche · seguro de casa</text>
+<text x="584" y="396" font-weight="700">⏳ Avisa antes de que venza</text>
+<rect x="240" y="436" width="300" height="140" rx="18" fill="#eef2ff" stroke="#c7d2fe"/>
+<text x="264" y="474" font-size="18" font-weight="800">🗓️ Calendario familiar</text>
+<text x="264" y="508" fill="#55647c">Tareas, recordatorios,</text>
+<text x="264" y="536" fill="#55647c">cumpleaños y vencimientos</text>
+<rect x="560" y="436" width="300" height="140" rx="18" fill="#fdf2f8" stroke="#fbcfe8"/>
+<text x="584" y="474" font-size="18" font-weight="800">🌤️ Tiempo de hoy</text>
+<text x="584" y="512" font-size="24" font-weight="800">18° en Madrid</text>
+<text x="584" y="542" fill="#55647c">Máxima 22° · mínima 11°</text>
+</g>
+</svg>

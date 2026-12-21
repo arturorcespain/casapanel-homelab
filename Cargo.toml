@@ -1,6 +1,6 @@
 [package]
 name = "casapanel"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 description = "CasaPanel Homelab: panel familiar para tu servidor doméstico, escrito en Rust"
 license = "MIT"

@@ -6,7 +6,7 @@
    de perfil nunca se cachean: los datos siempre vienen frescos. */
 "use strict";
 
-const CACHE = "casapanel-shell-v0.5.0";
+const CACHE = "casapanel-shell-v0.6.0";
 const SHELL = [
   "/",
   "/static/styles.css",
@@ -15,6 +15,7 @@ const SHELL = [
   "/icon.svg",
   "/icon-192.png",
   "/icon-512.png",
+  "/static/arc-perfil.svg",
 ];
 
 self.addEventListener("install", (evento) => {

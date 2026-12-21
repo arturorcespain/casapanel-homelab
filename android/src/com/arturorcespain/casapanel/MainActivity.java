@@ -353,7 +353,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             ajustes.setSafeBrowsingEnabled(true);
         }
-        ajustes.setUserAgentString(ajustes.getUserAgentString() + " CasaPanelAndroid/0.5.0");
+        ajustes.setUserAgentString(ajustes.getUserAgentString() + " CasaPanelAndroid/0.6.0");
 
         // Cookies persistentes: la sesión sobrevive a cerrar y a actualizar
         // la app encima, igual que en una red social.

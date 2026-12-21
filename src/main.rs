@@ -1,14 +1,16 @@
-//! CasaPanel Homelab 0.5.0 — servidor escrito en Rust.
+//! CasaPanel Homelab 0.6.0 — servidor escrito en Rust.
 //!
 //! Un solo binario nativo, rápido y con poca memoria, que sirve la interfaz
 //! web (iPhone/PWA y app Android comparten la misma) y la API JSON sobre
 //! SQLite. Cuentas por persona con foto, sesiones persistentes de 180 días
 //! con renovación deslizante, atribución «creado por», actividad de la
 //! familia, copia de seguridad y endpoint de actualización de la app.
-//! La 0.5.0 añade orden manual persistido, duplicar, buscador global,
+//! La 0.5.0 añadió orden manual persistido, duplicar, buscador global,
 //! tareas con prioridad/responsable/repetición, compra habitual, notas con
 //! color y foto, recordatorios posponibles, secciones de fechas, perfil
-//! ampliado, insignias y frase del día.
+//! ampliado, insignias y frase del día. La 0.6.0 añade sorteos editables
+//! con historial, calendario familiar, menú semanal que pasa a la compra,
+//! tiempo de hoy y vencimientos de la casa y documentos.
 //!
 //! Dependencias mínimas: tiny_http, rusqlite (SQLite incluido), serde_json,
 //! sha2/hmac (PBKDF2 implementado y probado con vectores) y chrono.
@@ -284,6 +286,53 @@ fn migrar(conn: &Connection) {
             creado_en TEXT NOT NULL DEFAULT (datetime('now')));
         CREATE TABLE IF NOT EXISTS settings (
             clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS sorteos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT NOT NULL,
+            icono TEXT NOT NULL DEFAULT '🎲', color TEXT NOT NULL DEFAULT '#6366f1',
+            frecuencia TEXT NOT NULL DEFAULT 'diaria'
+                CHECK(frecuencia IN ('diaria','semanal','manual')),
+            modo TEXT NOT NULL DEFAULT 'rueda'
+                CHECK(modo IN ('rueda','azar')),
+            visible INTEGER NOT NULL DEFAULT 1, orden INTEGER NOT NULL DEFAULT 0,
+            creado_por INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            creado_en TEXT NOT NULL DEFAULT (datetime('now')));
+        CREATE TABLE IF NOT EXISTS sorteo_participantes (
+            sorteo_id INTEGER NOT NULL REFERENCES sorteos(id) ON DELETE CASCADE,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            orden INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY(sorteo_id, user_id));
+        CREATE TABLE IF NOT EXISTS sorteo_resultados (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sorteo_id INTEGER NOT NULL REFERENCES sorteos(id) ON DELETE CASCADE,
+            periodo TEXT NOT NULL, fecha TEXT NOT NULL,
+            user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            estado TEXT NOT NULL DEFAULT 'vigente'
+                CHECK(estado IN ('vigente','sustituido')),
+            hecho INTEGER NOT NULL DEFAULT 0,
+            hecho_por INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            hecho_en TEXT,
+            creado_por INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            creado_en TEXT NOT NULL DEFAULT (datetime('now')));
+        CREATE INDEX IF NOT EXISTS idx_sorteo_resultados
+            ON sorteo_resultados(sorteo_id, periodo, id);
+        CREATE TABLE IF NOT EXISTS menu_semanal (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            dia INTEGER NOT NULL CHECK(dia BETWEEN 0 AND 6),
+            momento TEXT NOT NULL CHECK(momento IN ('comida','cena')),
+            plato TEXT NOT NULL, ingredientes TEXT NOT NULL DEFAULT '',
+            creado_por INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+            actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE(dia, momento));
+        CREATE TABLE IF NOT EXISTS vencimientos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, titulo TEXT NOT NULL,
+            categoria TEXT NOT NULL DEFAULT 'Casa', fecha TEXT NOT NULL,
+            nota TEXT NOT NULL DEFAULT '', avisar_dias INTEGER NOT NULL DEFAULT 30,
+            renovar_meses INTEGER NOT NULL DEFAULT 12,
+            orden INTEGER NOT NULL DEFAULT 0,
+            creado_por INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            hecho_por INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            creado_en TEXT NOT NULL DEFAULT (datetime('now')));
         DROP TABLE IF EXISTS service_status;
         ",
     )
@@ -381,7 +430,11 @@ fn migrar(conn: &Connection) {
         (3, "recordatorios", "Recordatorios", "⏰", "#ec4899"),
         (4, "notas", "Notas", "📝", "#a855f7"),
         (5, "familia", "Familia", "👨‍👩‍👦", "#ef4444"),
-        (6, "ayuda", "Ayuda", "❓", "#14b8a6"),
+        (6, "sorteos", "Sorteos", "🎲", "#0ea5e9"),
+        (7, "calendario", "Calendario", "🗓️", "#6366f1"),
+        (8, "menu", "Menú", "🍽️", "#f59e0b"),
+        (9, "casa", "Casa al día", "🔧", "#14b8a6"),
+        (10, "ayuda", "Ayuda", "❓", "#14b8a6"),
     ] {
         conn.execute(
             "INSERT INTO sections(slug, nombre, icono, color, plantilla, orden, es_sistema)
@@ -391,7 +444,7 @@ fn migrar(conn: &Connection) {
         .ok();
     }
     conn.execute(
-        "INSERT INTO schema_info(clave, valor) VALUES('version', '4')
+        "INSERT INTO schema_info(clave, valor) VALUES('version', '5')
          ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor",
         [],
     )
@@ -522,6 +575,19 @@ fn solo_campos(body: &Map<String, Value>, permitidos: &[&str]) -> Resultado<()> 
         }
     }
     Ok(())
+}
+
+fn sumar_meses(fecha: NaiveDate, meses: i64) -> NaiveDate {
+    let total = fecha.year() as i64 * 12 + fecha.month0() as i64 + meses;
+    let ano = total.div_euclid(12) as i32;
+    let mes = total.rem_euclid(12) as u32 + 1;
+    // Último día del mes destino (29 feb -> 28 feb, 31 ene + 1 mes -> 28/29 feb).
+    let ultimo = NaiveDate::from_ymd_opt(ano + (mes == 12) as i32,
+                                         if mes == 12 { 1 } else { mes + 1 }, 1)
+        .map(|primero| (primero - chrono::Duration::days(1)).day())
+        .unwrap_or(28);
+    NaiveDate::from_ymd_opt(ano, mes, fecha.day().min(ultimo))
+        .unwrap_or(fecha)
 }
 
 // ---------------------------------------------------------------------------
@@ -1544,6 +1610,10 @@ impl App {
             "recordatorios": self.listar(db, "reminders", recurso("reminders").unwrap().orden),
             "notas": self.listar(db, "notes", recurso("notes").unwrap().orden),
             "contactos": self.listar(db, "contacts", recurso("contacts").unwrap().orden),
+            "sorteos": self.listar_sorteos(db, 0, true),
+            "menu": self.listar(db, "menu_semanal", "dia ASC, momento ASC"),
+            "vencimientos": self.listar(db, "vencimientos", "fecha ASC, orden ASC, id ASC"),
+            "tiempo": self.config_tiempo(db),
             "secciones": self.listar_secciones(db).into_iter()
                 .filter(|sec| sec["es_sistema"].as_bool() != Some(true))
                 .map(|sec| {
@@ -1583,6 +1653,7 @@ impl App {
         if let Some(secciones) = &secciones {
             self.volcar_secciones(&temporal, secciones, actor)?;
         }
+        self.volcar_casa(&temporal, obj, actor)?;
         db.execute_batch("BEGIN").ok();
         let resultado = (|| -> Resultado<Value> {
             for tabla in ["shopping_items", "tasks", "reminders", "notes", "contacts"] {
@@ -1604,6 +1675,7 @@ impl App {
                     secciones.len()
                 }
             };
+            self.volcar_casa(db, obj, actor)?;
             Ok(json!({
                 "compra": listas[0].1.len(), "tareas": listas[1].1.len(),
                 "recordatorios": listas[2].1.len(), "notas": listas[3].1.len(),
@@ -1620,6 +1692,165 @@ impl App {
                 Err(e)
             }
         }
+    }
+
+    /// Sorteos/menú/vencimientos/tiempo de una copia 0.6.0. Si la copia es
+    /// antigua y no trae esas claves, lo actual se queda como está.
+    fn volcar_casa(&self, db: &Connection, obj: &Map<String, Value>, actor: i64)
+        -> Resultado<()>
+    {
+        let lista = |clave: &str| -> Resultado<Option<Vec<Value>>> {
+            match obj.get(clave) {
+                None => Ok(None),
+                Some(Value::Array(a)) if a.len() <= 5000 => Ok(Some(a.clone())),
+                _ => Err(ErrorApi::mal(format!(
+                    "La copia tiene una lista «{clave}» no válida."))),
+            }
+        };
+        if let Some(sorteos) = lista("sorteos")? {
+            db.execute("DELETE FROM sorteos", [])
+                .map_err(|_| ErrorApi::mal("No se ha podido importar."))?;
+            for sorteo in &sorteos {
+                let so = sorteo.as_object().ok_or_else(|| ErrorApi::mal(
+                    "La copia tiene sorteos no válidos."))?;
+                let mut cuerpo = Map::new();
+                for campo in ["nombre", "icono", "color", "frecuencia", "modo",
+                              "visible", "participantes"] {
+                    if let Some(v) = so.get(campo) {
+                        cuerpo.insert(campo.into(), v.clone());
+                    }
+                }
+                // Participantes que ya no existen se quedan fuera; si no
+                // queda nadie, entra quien importa para no perder el sorteo.
+                if let Some(participantes) = cuerpo.get_mut("participantes")
+                    .and_then(|v| v.as_array_mut()) {
+                    participantes.retain(|uid| uid.as_i64().map(|uid| {
+                        db.query_row("SELECT COUNT(*) FROM users WHERE id=?",
+                                     params![uid], |r| r.get::<_, i64>(0))
+                            .unwrap_or(0) > 0
+                    }).unwrap_or(false));
+                    if participantes.is_empty() {
+                        participantes.push(json!(actor));
+                    }
+                }
+                let datos = self.validar_sorteo(db, &cuerpo, None)?;
+                let orden = so.get("orden").and_then(|v| v.as_i64())
+                    .unwrap_or_else(|| self.siguiente_orden(db, "sorteos", None));
+                db.execute(
+                    "INSERT INTO sorteos(nombre, icono, color, frecuencia, modo,
+                                         visible, orden, creado_por)
+                     VALUES(?,?,?,?,?,?,?,?)",
+                    params![
+                        datos["nombre"].as_str().unwrap_or("Sorteo"),
+                        datos.get("icono").and_then(|v| v.as_str()).unwrap_or("🎲"),
+                        datos.get("color").and_then(|v| v.as_str()).unwrap_or("#0ea5e9"),
+                        datos.get("frecuencia").and_then(|v| v.as_str()).unwrap_or("diaria"),
+                        datos.get("modo").and_then(|v| v.as_str()).unwrap_or("rueda"),
+                        datos.get("visible").and_then(|v| v.as_bool()).unwrap_or(true) as i64,
+                        orden, actor],
+                ).map_err(|_| ErrorApi::mal("No se ha podido importar."))?;
+                let sid = db.last_insert_rowid();
+                self.guardar_participantes(db, sid, &datos);
+                if let Some(historial) = so.get("historial").and_then(|v| v.as_array()) {
+                    // Del más antiguo al más nuevo para conservar el orden.
+                    for resultado in historial.iter().rev().take(500) {
+                        let periodo = resultado["periodo"].as_str().unwrap_or("");
+                        let fecha = resultado["fecha"].as_str().unwrap_or("");
+                        if periodo.is_empty() || fecha_valida(&json!(fecha))?.is_none() {
+                            continue;
+                        }
+                        let uid = resultado["user_id"].as_i64().filter(|uid| {
+                            db.query_row("SELECT COUNT(*) FROM users WHERE id=?",
+                                         params![uid], |r| r.get::<_, i64>(0))
+                                .unwrap_or(0) > 0
+                        });
+                        let estado = if resultado["estado"].as_str() == Some("sustituido") {
+                            "sustituido"
+                        } else {
+                            "vigente"
+                        };
+                        let hecho = resultado["hecho"].as_bool().unwrap_or(false);
+                        let _ = db.execute(
+                            "INSERT INTO sorteo_resultados(sorteo_id, periodo, fecha,
+                                user_id, estado, hecho, hecho_por, creado_por)
+                             VALUES(?,?,?,?,?,?,?,?)",
+                            params![sid, periodo, fecha, uid, estado, hecho as i64,
+                                    if hecho { Some(actor) } else { None }, actor]);
+                    }
+                }
+            }
+        }
+        if let Some(menu) = lista("menu")? {
+            db.execute("DELETE FROM menu_semanal", [])
+                .map_err(|_| ErrorApi::mal("No se ha podido importar."))?;
+            for item in &menu {
+                let io = item.as_object().ok_or_else(|| ErrorApi::mal(
+                    "La copia tiene un menú no válido."))?;
+                let dia = io.get("dia").and_then(|v| v.as_i64())
+                    .filter(|d| (0..=6).contains(d))
+                    .ok_or_else(|| ErrorApi::mal("La copia tiene un menú no válido."))?;
+                let momento = texto(io, "momento", 20, true)?;
+                if !["comida", "cena"].contains(&momento.as_str()) {
+                    return Err(ErrorApi::mal("La copia tiene un menú no válido."));
+                }
+                let plato = texto(io, "plato", 120, true)?;
+                let ingredientes = texto(io, "ingredientes", 1000, false)?;
+                let _ = db.execute(
+                    "INSERT INTO menu_semanal(dia, momento, plato, ingredientes, creado_por)
+                     VALUES(?,?,?,?,?) ON CONFLICT(dia, momento) DO NOTHING",
+                    params![dia, momento, plato, ingredientes, actor]);
+            }
+        }
+        if let Some(vencimientos) = lista("vencimientos")? {
+            db.execute("DELETE FROM vencimientos", [])
+                .map_err(|_| ErrorApi::mal("No se ha podido importar."))?;
+            for item in &vencimientos {
+                let io = item.as_object().ok_or_else(|| ErrorApi::mal(
+                    "La copia tiene vencimientos no válidos."))?;
+                let mut cuerpo = Map::new();
+                for campo in ["titulo", "categoria", "fecha", "nota",
+                              "avisar_dias", "renovar_meses"] {
+                    if let Some(v) = io.get(campo) {
+                        cuerpo.insert(campo.into(), v.clone());
+                    }
+                }
+                let datos = self.validar_vencimiento(&cuerpo, None)?;
+                let orden = io.get("orden").and_then(|v| v.as_i64())
+                    .unwrap_or_else(|| self.siguiente_orden(db, "vencimientos", None));
+                db.execute(
+                    "INSERT INTO vencimientos(titulo, categoria, fecha, nota,
+                                              avisar_dias, renovar_meses, orden, creado_por)
+                     VALUES(?,?,?,?,?,?,?,?)",
+                    params![
+                        datos["titulo"].as_str().unwrap_or(""),
+                        datos.get("categoria").and_then(|v| v.as_str()).unwrap_or("Casa"),
+                        datos["fecha"].as_str().unwrap_or(""),
+                        datos.get("nota").and_then(|v| v.as_str()).unwrap_or(""),
+                        datos.get("avisar_dias").and_then(|v| v.as_i64()).unwrap_or(30),
+                        datos.get("renovar_meses").and_then(|v| v.as_i64()).unwrap_or(12),
+                        orden, actor],
+                ).map_err(|_| ErrorApi::mal("No se ha podido importar."))?;
+            }
+        }
+        if let Some(tiempo) = obj.get("tiempo") {
+            let to = tiempo.as_object().ok_or_else(|| ErrorApi::mal(
+                "La copia tiene una ciudad no válida."))?;
+            let ciudad = texto(to, "ciudad", 80, false)?;
+            let latitud = to.get("latitud").and_then(|v| v.as_f64())
+                .filter(|n| (-90.0..=90.0).contains(n));
+            let longitud = to.get("longitud").and_then(|v| v.as_f64())
+                .filter(|n| (-180.0..=180.0).contains(n));
+            let config = if ciudad.is_empty() || latitud.is_none() || longitud.is_none() {
+                json!({"ciudad": "", "latitud": Value::Null, "longitud": Value::Null})
+            } else {
+                json!({"ciudad": ciudad, "latitud": latitud, "longitud": longitud})
+            };
+            let _ = db.execute(
+                "INSERT INTO settings(clave, valor) VALUES('tiempo', ?)
+                 ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor",
+                params![config.to_string()]);
+        }
+        Ok(())
     }
 
     fn validar_copia(
@@ -2259,6 +2490,9 @@ impl App {
         if let Some(r) = self.rutas_extra(pet, ruta, consulta, &db, yo, es_admin)? {
             return Ok(r);
         }
+        if let Some(r) = self.rutas_casa(pet, ruta, &db, yo, es_admin)? {
+            return Ok(r);
+        }
         if let Some(r) = self.rutas_secciones(pet, ruta, &db, yo, es_admin)? {
             return Ok(r);
         }
@@ -2404,6 +2638,35 @@ impl App {
                 }
             }
         }
+        // Sorteos, menú y vencimientos (0.6.0).
+        for sorteo in self.listar_sorteos(db, 0, false) {
+            if salida.len() >= 50 { return salida; }
+            let texto = format!("{} {}",
+                sorteo["nombre"].as_str().unwrap_or(""),
+                sorteo["actual"]["elegido_nombre"].as_str().unwrap_or(""));
+            if normalizar_busqueda(&texto).contains(&aguja) {
+                salida.push(resultado_busqueda(
+                    "sorteos", &sorteo, "nombre", &["frecuencia", "modo"]));
+            }
+        }
+        for (tipo, tabla, campos, titulo, detalle) in [
+            ("menu", "menu_semanal", &["plato", "ingredientes"][..], "plato",
+             &["ingredientes"][..]),
+            ("casa", "vencimientos", &["titulo", "categoria", "nota"][..], "titulo",
+             &["categoria", "fecha"][..]),
+        ] {
+            for item in self.listar(db, tabla, "id ASC") {
+                if salida.len() >= 50 { return salida; }
+                let coincide = campos.iter().any(|c| {
+                    item.get(c).and_then(|v| v.as_str())
+                        .map(|t| normalizar_busqueda(t).contains(&aguja))
+                        .unwrap_or(false)
+                });
+                if coincide {
+                    salida.push(resultado_busqueda(tipo, &item, titulo, detalle));
+                }
+            }
+        }
         // Genéricos de las secciones personalizadas.
         for seccion in self.listar_secciones(db) {
             if seccion["es_sistema"].as_bool() == Some(true) {
@@ -2507,6 +2770,756 @@ impl App {
         self.registrar_actividad(
             db, actor, "duplicar", rec.ruta, &texto_actividad("duplicar", rec.ruta, &item));
         Ok(item)
+    }
+
+    // -- 0.6.0: sorteos, menú semanal, vencimientos y tiempo -----------------
+    fn periodo_sorteo(frecuencia: &str) -> String {
+        let hoy = Local::now().date_naive();
+        match frecuencia {
+            "semanal" => {
+                let lunes = hoy - chrono::Duration::days(hoy.weekday().num_days_from_monday() as i64);
+                format!("semana-{}", lunes.format("%Y-%m-%d"))
+            }
+            "manual" => format!("manual-{}", Local::now().format("%Y-%m-%dT%H:%M:%S")),
+            _ => format!("dia-{}", hoy.format("%Y-%m-%d")),
+        }
+    }
+
+    fn participantes_sorteo(&self, db: &Connection, sorteo_id: i64) -> Vec<i64> {
+        let mut stmt = match db.prepare(
+            "SELECT user_id FROM sorteo_participantes WHERE sorteo_id=? ORDER BY orden ASC, user_id ASC") {
+            Ok(s) => s,
+            Err(_) => return Vec::new(),
+        };
+        let filas = stmt.query_map(params![sorteo_id], |r| r.get::<_, i64>(0));
+        filas.map(|f| f.filter_map(|x| x.ok()).collect()).unwrap_or_default()
+    }
+
+    fn elegir_sorteo(&self, db: &Connection, sorteo: &Value, excluir: Option<i64>) -> Option<i64> {
+        let sid = sorteo["id"].as_i64()?;
+        let participantes = self.participantes_sorteo(db, sid);
+        if participantes.is_empty() {
+            return None;
+        }
+        // Al rehacer, si hay más gente, no vuelve a tocar a la misma persona.
+        let participantes: Vec<i64> = if participantes.len() > 1 {
+            participantes.into_iter().filter(|uid| Some(*uid) != excluir).collect()
+        } else {
+            participantes
+        };
+        let candidatos: Vec<i64> = if sorteo["modo"].as_str() == Some("rueda") {
+            // Rueda justa: toca a quien menos veces le ha tocado (solo
+            // cuentan resultados vigentes); el empate lo rompe el azar.
+            let conteos: Vec<(i64, i64)> = participantes.iter().map(|uid| {
+                let n: i64 = db.query_row(
+                    "SELECT COUNT(*) FROM sorteo_resultados
+                     WHERE sorteo_id=? AND user_id=? AND estado='vigente'",
+                    params![sid, uid], |r| r.get(0)).unwrap_or(0);
+                (*uid, n)
+            }).collect();
+            let minimo = conteos.iter().map(|(_, n)| *n).min().unwrap_or(0);
+            conteos.into_iter().filter(|(_, n)| *n == minimo).map(|(uid, _)| uid).collect()
+        } else {
+            participantes
+        };
+        let azar = aleatorio(8);
+        let mut numero = 0u64;
+        for b in azar {
+            numero = (numero << 8) | b as u64;
+        }
+        Some(candidatos[(numero % candidatos.len() as u64) as usize])
+    }
+
+    fn crear_resultado_sorteo(
+        &self, db: &Connection, sorteo: &Value, actor: i64,
+    ) -> Resultado<Value> {
+        let sid = sorteo["id"].as_i64().unwrap_or(0);
+        let frecuencia = sorteo["frecuencia"].as_str().unwrap_or("diaria");
+        let periodo = Self::periodo_sorteo(frecuencia);
+        let anterior: Option<i64> = db.query_row(
+            "SELECT user_id FROM sorteo_resultados
+             WHERE sorteo_id=? AND estado='vigente' ORDER BY id DESC LIMIT 1",
+            params![sid], |r| r.get::<_, Option<i64>>(0))
+            .optional().ok().flatten().flatten();
+        if frecuencia != "manual" {
+            let _ = db.execute(
+                "UPDATE sorteo_resultados SET estado='sustituido'
+                 WHERE sorteo_id=? AND periodo=? AND estado='vigente'",
+                params![sid, periodo]);
+        }
+        let elegido = self.elegir_sorteo(db, sorteo, anterior)
+            .ok_or_else(|| ErrorApi::mal("Este sorteo no tiene participantes. Edítalo y elige quién entra."))?;
+        db.execute(
+            "INSERT INTO sorteo_resultados(sorteo_id, periodo, fecha, user_id, creado_por)
+             VALUES(?,?,?,?,?)",
+            params![sid, periodo, Local::now().format("%Y-%m-%d").to_string(), elegido,
+                    if actor > 0 { Some(actor) } else { None }],
+        ).map_err(|_| ErrorApi::mal("No se ha podido guardar el sorteo."))?;
+        let id = db.last_insert_rowid();
+        self.resultado_sorteo_json(db, id)
+    }
+
+    fn resultado_sorteo_json(&self, db: &Connection, id: i64) -> Resultado<Value> {
+        let mut resultado = self.fila_json(db, "sorteo_resultados", id)?;
+        let uid = resultado["user_id"].as_i64();
+        let persona = uid.and_then(|u| {
+            db.query_row(
+                "SELECT nombre, color, (foto IS NOT NULL) FROM users WHERE id=?",
+                params![u],
+                |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?,
+                        r.get::<_, i64>(2)? != 0)),
+            ).optional().ok().flatten()
+        });
+        let (nombre, color, foto) = persona
+            .unwrap_or_else(|| ("Casa".into(), "#64748b".into(), false));
+        resultado["elegido_nombre"] = json!(nombre);
+        resultado["elegido_color"] = json!(color);
+        resultado["elegido_tiene_foto"] = json!(foto);
+        Ok(resultado)
+    }
+
+    fn asegurar_sorteo_defecto(&self, db: &Connection, actor: i64) {
+        // Migra el antiguo «¿Quién friega hoy?» (solo vivía en pantalla, sin
+        // historial guardado) a un sorteo de verdad la primera vez que hay
+        // personas en la casa. Si ya hay sorteos, no se toca nada.
+        let n: i64 = db.query_row("SELECT COUNT(*) FROM sorteos", [], |r| r.get(0)).unwrap_or(0);
+        let usuarios: Vec<i64> = {
+            let mut stmt = match db.prepare("SELECT id FROM users ORDER BY id ASC") {
+                Ok(s) => s,
+                Err(_) => return,
+            };
+            let filas = stmt.query_map([], |r| r.get::<_, i64>(0));
+            filas.map(|f| f.filter_map(|x| x.ok()).collect()).unwrap_or_default()
+        };
+        if n > 0 || usuarios.is_empty() {
+            return;
+        }
+        if db.execute(
+            "INSERT INTO sorteos(nombre, icono, color, frecuencia, modo, orden, creado_por)
+             VALUES('¿Quién friega hoy?', '🍽️', '#0ea5e9', 'diaria', 'rueda', 1, ?)",
+            params![if actor > 0 { Some(actor) } else { None }],
+        ).is_ok() {
+            let sid = db.last_insert_rowid();
+            for (i, uid) in usuarios.iter().enumerate() {
+                let _ = db.execute(
+                    "INSERT INTO sorteo_participantes(sorteo_id, user_id, orden) VALUES(?,?,?)",
+                    params![sid, uid, i as i64]);
+            }
+        }
+    }
+
+    fn sorteo_json(&self, db: &Connection, id: i64, actor: i64, historial: bool) -> Resultado<Value> {
+        let mut sorteo = self.fila_json(db, "sorteos", id)?;
+        let frecuencia = sorteo["frecuencia"].as_str().unwrap_or("diaria").to_string();
+        let periodo = Self::periodo_sorteo(&frecuencia);
+        // Diario/semanal: si aún no hay resultado de este periodo, se sortea
+        // solo al abrir (rueda justa o azar según su modo).
+        let actual_id: Option<i64> = if frecuencia == "manual" {
+            db.query_row(
+                "SELECT id FROM sorteo_resultados WHERE sorteo_id=? AND estado='vigente'
+                 ORDER BY id DESC LIMIT 1", params![id], |r| r.get(0))
+                .optional().ok().flatten()
+        } else {
+            let existente: Option<i64> = db.query_row(
+                "SELECT id FROM sorteo_resultados
+                 WHERE sorteo_id=? AND periodo=? AND estado='vigente'
+                 ORDER BY id DESC LIMIT 1", params![id, periodo], |r| r.get(0))
+                .optional().ok().flatten();
+            match existente {
+                Some(rid) => Some(rid),
+                None => {
+                    if self.participantes_sorteo(db, id).is_empty() {
+                        None
+                    } else {
+                        self.crear_resultado_sorteo(db, &sorteo.clone(), actor)
+                            .ok().and_then(|r| r["id"].as_i64())
+                    }
+                }
+            }
+        };
+        sorteo["participantes"] = json!(self.participantes_sorteo(db, id));
+        sorteo["actual"] = match actual_id {
+            Some(rid) => self.resultado_sorteo_json(db, rid).unwrap_or(Value::Null),
+            None => Value::Null,
+        };
+        if historial {
+            let mut stmt = db.prepare(
+                "SELECT id FROM sorteo_resultados WHERE sorteo_id=?
+                 ORDER BY id DESC LIMIT 30").expect("historial sorteos");
+            let ids: Vec<i64> = stmt.query_map(params![id], |r| r.get(0))
+                .map(|f| f.filter_map(|x| x.ok()).collect()).unwrap_or_default();
+            sorteo["historial"] = json!(ids.iter()
+                .filter_map(|rid| self.resultado_sorteo_json(db, *rid).ok())
+                .collect::<Vec<Value>>());
+        }
+        Ok(sorteo)
+    }
+
+    fn listar_sorteos(&self, db: &Connection, actor: i64, historial: bool) -> Vec<Value> {
+        self.asegurar_sorteo_defecto(db, actor);
+        self.listar(db, "sorteos", "orden ASC, id ASC").iter()
+            .filter_map(|s| s["id"].as_i64())
+            .filter_map(|id| self.sorteo_json(db, id, actor, historial).ok())
+            .collect()
+    }
+
+    fn validar_sorteo(
+        &self, db: &Connection, body: &Map<String, Value>, actual: Option<&Value>,
+    ) -> Resultado<Map<String, Value>> {
+        solo_campos(body, &["nombre", "icono", "color", "frecuencia", "modo",
+                            "visible", "participantes"])?;
+        let mut datos = Map::new();
+        let texto_campo = |campo: &str, maximo: usize, obligatorio: bool| -> Resultado<Option<String>> {
+            if body.contains_key(campo) {
+                Ok(Some(texto(body, campo, maximo, obligatorio)?))
+            } else if actual.is_none() && obligatorio {
+                Err(ErrorApi::mal(format!("El campo «{campo}» es obligatorio.")))
+            } else {
+                Ok(None)
+            }
+        };
+        if let Some(nombre) = texto_campo("nombre", 60, true)? {
+            datos.insert("nombre".into(), json!(nombre));
+        }
+        if let Some(icono) = texto_campo("icono", 8, false)? {
+            datos.insert("icono".into(),
+                         json!(if icono.is_empty() { "🎲".into() } else { icono }));
+        }
+        if body.contains_key("color") {
+            let color = texto(body, "color", 20, true)?;
+            datos.insert("color".into(), json!(validar_color(&color)?));
+        }
+        for (campo, opciones) in [
+            ("frecuencia", &["diaria", "semanal", "manual"][..]),
+            ("modo", &["rueda", "azar"][..]),
+        ] {
+            if body.contains_key(campo) {
+                let valor = texto(body, campo, 20, true)?;
+                if !opciones.contains(&valor.as_str()) {
+                    return Err(ErrorApi::mal(format!(
+                        "El campo «{campo}» debe ser uno de: {}.", opciones.join(", "))));
+                }
+                datos.insert(campo.into(), json!(valor));
+            }
+        }
+        if body.contains_key("visible") {
+            datos.insert("visible".into(), json!(booleano(body, "visible", true)?));
+        }
+        if body.contains_key("participantes") || actual.is_none() {
+            let lista = body.get("participantes").and_then(|v| v.as_array())
+                .ok_or_else(|| ErrorApi::mal(
+                    "Elige quién entra en el sorteo (participantes)."))?;
+            let mut participantes: Vec<i64> = Vec::new();
+            for v in lista {
+                let uid = v.as_i64().ok_or_else(|| ErrorApi::mal(
+                    "Los participantes deben ser personas de la casa."))?;
+                let existe: bool = db.query_row(
+                    "SELECT COUNT(*) FROM users WHERE id=?", params![uid],
+                    |r| r.get::<_, i64>(0)).unwrap_or(0) > 0;
+                if !existe {
+                    return Err(ErrorApi::mal(
+                        "Un participante no es una persona de la casa."));
+                }
+                if !participantes.contains(&uid) {
+                    participantes.push(uid);
+                }
+            }
+            if participantes.is_empty() || participantes.len() > 20 {
+                return Err(ErrorApi::mal(
+                    "El sorteo necesita entre 1 y 20 participantes."));
+            }
+            datos.insert("participantes".into(), json!(participantes));
+        }
+        Ok(datos)
+    }
+
+    fn guardar_participantes(&self, db: &Connection, sorteo_id: i64, datos: &Map<String, Value>) {
+        if let Some(lista) = datos.get("participantes").and_then(|v| v.as_array()) {
+            let _ = db.execute("DELETE FROM sorteo_participantes WHERE sorteo_id=?",
+                               params![sorteo_id]);
+            for (i, uid) in lista.iter().enumerate() {
+                if let Some(uid) = uid.as_i64() {
+                    let _ = db.execute(
+                        "INSERT INTO sorteo_participantes(sorteo_id, user_id, orden)
+                         VALUES(?,?,?)", params![sorteo_id, uid, i as i64]);
+                }
+            }
+        }
+    }
+
+    fn config_tiempo(&self, db: &Connection) -> Value {
+        let guardada: Option<String> = db.query_row(
+            "SELECT valor FROM settings WHERE clave='tiempo'", [], |r| r.get(0))
+            .optional().ok().flatten();
+        if let Some(texto_cfg) = guardada {
+            if let Ok(valor) = serde_json::from_str::<Value>(&texto_cfg) {
+                if valor.is_object() {
+                    return valor;
+                }
+            }
+        }
+        json!({"ciudad": "", "latitud": Value::Null, "longitud": Value::Null})
+    }
+
+    fn rutas_casa(
+        &self, pet: &Peticion, ruta: &str, db: &Connection, yo: i64, es_admin: bool,
+    ) -> Resultado<Option<Respuesta>> {
+        let metodo = pet.metodo.as_str();
+        let prohibido = || Respuesta::error(
+            403, "Solo la persona administradora puede hacer eso.");
+
+        // ---- Sorteos -----------------------------------------------------
+        if ruta == "/api/sorteos" {
+            return Ok(Some(match metodo {
+                "GET" => Respuesta::json(200, json!({
+                    "ok": true, "items": self.listar_sorteos(db, yo, true)})),
+                "POST" => {
+                    if !es_admin { prohibido() } else {
+                        let body = self.cuerpo_json(pet, MAX_BODY)?;
+                        let datos = self.validar_sorteo(db, &body, None)?;
+                        let orden = self.siguiente_orden(db, "sorteos", None);
+                        db.execute(
+                            "INSERT INTO sorteos(nombre, icono, color, frecuencia, modo,
+                                                 visible, orden, creado_por)
+                             VALUES(?,?,?,?,?,?,?,?)",
+                            params![
+                                datos["nombre"].as_str().unwrap_or("Sorteo"),
+                                datos.get("icono").and_then(|v| v.as_str()).unwrap_or("🎲"),
+                                datos.get("color").and_then(|v| v.as_str()).unwrap_or("#0ea5e9"),
+                                datos.get("frecuencia").and_then(|v| v.as_str()).unwrap_or("diaria"),
+                                datos.get("modo").and_then(|v| v.as_str()).unwrap_or("rueda"),
+                                datos.get("visible").and_then(|v| v.as_bool()).unwrap_or(true) as i64,
+                                orden, yo],
+                        ).map_err(|_| ErrorApi::mal("No se ha podido crear el sorteo."))?;
+                        let id = db.last_insert_rowid();
+                        self.guardar_participantes(db, id, &datos);
+                        let item = self.sorteo_json(db, id, yo, true)?;
+                        self.registrar_actividad(db, yo, "crear", "sorteos",
+                            &format!("ha creado el sorteo «{}»",
+                                     item["nombre"].as_str().unwrap_or("")));
+                        Respuesta::json(201, json!({"ok": true, "item": item}))
+                    }
+                }
+                _ => self.metodo_no_permitido(&["GET", "POST"]),
+            }));
+        }
+        if ruta == "/api/sorteos/orden" {
+            if metodo != "POST" {
+                return Ok(Some(self.metodo_no_permitido(&["POST"])));
+            }
+            if !es_admin {
+                return Ok(Some(prohibido()));
+            }
+            let body = self.cuerpo_json(pet, MAX_BODY)?;
+            let ids = self.ids_de_orden(&body)?;
+            for (i, id) in ids.iter().enumerate() {
+                let _ = db.execute("UPDATE sorteos SET orden=? WHERE id=?",
+                                   params![i as i64 + 1, id]);
+            }
+            return Ok(Some(Respuesta::json(200, json!({
+                "ok": true, "items": self.listar_sorteos(db, yo, true)}))));
+        }
+        if let Some(resto) = ruta.strip_prefix("/api/sorteos/") {
+            let partes: Vec<&str> = resto.split('/').collect();
+            if let Ok(id) = partes[0].parse::<i64>() {
+                if partes.len() == 1 {
+                    return Ok(Some(match metodo {
+                        "GET" => Respuesta::json(200, json!({
+                            "ok": true, "item": self.sorteo_json(db, id, yo, true)?})),
+                        "PATCH" => {
+                            if !es_admin { prohibido() } else {
+                                let actual = self.fila_json(db, "sorteos", id)?;
+                                let body = self.cuerpo_json(pet, MAX_BODY)?;
+                                let datos = self.validar_sorteo(db, &body, Some(&actual))?;
+                                for campo in ["nombre", "icono", "color", "frecuencia", "modo"] {
+                                    if let Some(v) = datos.get(campo).and_then(|v| v.as_str()) {
+                                        let _ = db.execute(
+                                            &format!("UPDATE sorteos SET {campo}=? WHERE id=?"),
+                                            params![v, id]);
+                                    }
+                                }
+                                if let Some(visible) = datos.get("visible").and_then(|v| v.as_bool()) {
+                                    let _ = db.execute(
+                                        "UPDATE sorteos SET visible=? WHERE id=?",
+                                        params![visible as i64, id]);
+                                }
+                                self.guardar_participantes(db, id, &datos);
+                                Respuesta::json(200, json!({
+                                    "ok": true, "item": self.sorteo_json(db, id, yo, true)?}))
+                            }
+                        }
+                        "DELETE" => {
+                            if !es_admin { prohibido() } else {
+                                let actual = self.fila_json(db, "sorteos", id)?;
+                                db.execute("DELETE FROM sorteos WHERE id=?", params![id])
+                                    .map_err(|_| ErrorApi::mal("No se ha podido borrar."))?;
+                                self.registrar_actividad(db, yo, "borrar", "sorteos",
+                                    &format!("ha borrado el sorteo «{}»",
+                                             actual["nombre"].as_str().unwrap_or("")));
+                                Respuesta::json(200, json!({"ok": true}))
+                            }
+                        }
+                        _ => self.metodo_no_permitido(&["GET", "PATCH", "DELETE"]),
+                    }));
+                }
+                if partes.len() == 2 && (partes[1] == "sortear" || partes[1] == "hecho") {
+                    if metodo != "POST" {
+                        return Ok(Some(self.metodo_no_permitido(&["POST"])));
+                    }
+                    let sorteo = self.sorteo_json(db, id, yo, true)?;
+                    let actual = &sorteo["actual"];
+                    let elegido = actual["user_id"].as_i64();
+                    if partes[1] == "sortear" {
+                        // Rehacer: admin o la persona a la que le había tocado.
+                        // En manual sin resultado, cualquier participante.
+                        let participantes = self.participantes_sorteo(db, id);
+                        let puede = es_admin || elegido == Some(yo)
+                            || (actual.is_null() && participantes.contains(&yo));
+                        if !puede {
+                            return Ok(Some(Respuesta::error(403,
+                                "Solo puede rehacer el sorteo la persona administradora o a quien le había tocado.")));
+                        }
+                        let base = self.fila_json(db, "sorteos", id)?;
+                        let resultado = self.crear_resultado_sorteo(db, &base, yo)?;
+                        self.registrar_actividad(db, yo, "sortear", "sorteos",
+                            &format!("ha sorteado «{}»: le toca a {}",
+                                     sorteo["nombre"].as_str().unwrap_or(""),
+                                     resultado["elegido_nombre"].as_str().unwrap_or("")));
+                        return Ok(Some(Respuesta::json(200, json!({
+                            "ok": true, "item": self.sorteo_json(db, id, yo, true)?,
+                            "resultado": resultado}))));
+                    }
+                    // hecho: quien lo marca queda registrado en el historial.
+                    let body = self.cuerpo_json(pet, MAX_BODY)?;
+                    solo_campos(&body, &["hecho"])?;
+                    let hecho = booleano(&body, "hecho", true)?;
+                    let resultado_id = actual["id"].as_i64()
+                        .ok_or_else(|| ErrorApi::mal(
+                            "Todavía no hay resultado: sortea primero."))?;
+                    if hecho {
+                        let _ = db.execute(
+                            "UPDATE sorteo_resultados
+                             SET hecho=1, hecho_por=?, hecho_en=datetime('now') WHERE id=?",
+                            params![yo, resultado_id]);
+                        self.registrar_actividad(db, yo, "hecho", "sorteos",
+                            &format!("ha hecho «{}»",
+                                     sorteo["nombre"].as_str().unwrap_or("")));
+                    } else {
+                        let _ = db.execute(
+                            "UPDATE sorteo_resultados
+                             SET hecho=0, hecho_por=NULL, hecho_en=NULL WHERE id=?",
+                            params![resultado_id]);
+                    }
+                    return Ok(Some(Respuesta::json(200, json!({
+                        "ok": true, "item": self.sorteo_json(db, id, yo, true)?}))));
+                }
+            }
+        }
+
+        // ---- Menú semanal -------------------------------------------------
+        if ruta == "/api/menu" {
+            return Ok(Some(match metodo {
+                "GET" => Respuesta::json(200, json!({
+                    "ok": true,
+                    "items": self.listar(db, "menu_semanal", "dia ASC, momento ASC")})),
+                "PUT" | "POST" => {
+                    let body = self.cuerpo_json(pet, MAX_BODY)?;
+                    solo_campos(&body, &["dia", "momento", "plato", "ingredientes"])?;
+                    let dia = body.get("dia").and_then(|v| v.as_i64())
+                        .filter(|d| (0..=6).contains(d))
+                        .ok_or_else(|| ErrorApi::mal("Elige un día de la semana."))?;
+                    let momento = texto(&body, "momento", 20, true)?;
+                    if !["comida", "cena"].contains(&momento.as_str()) {
+                        return Err(ErrorApi::mal("El momento debe ser comida o cena."));
+                    }
+                    let plato = texto(&body, "plato", 120, true)?;
+                    let ingredientes = texto(&body, "ingredientes", 1000, false)?;
+                    db.execute(
+                        "INSERT INTO menu_semanal(dia, momento, plato, ingredientes, creado_por)
+                         VALUES(?,?,?,?,?)
+                         ON CONFLICT(dia, momento) DO UPDATE SET
+                            plato=excluded.plato, ingredientes=excluded.ingredientes,
+                            creado_por=excluded.creado_por,
+                            actualizado_en=datetime('now')",
+                        params![dia, momento, plato, ingredientes, yo],
+                    ).map_err(|_| ErrorApi::mal("No se ha podido guardar el menú."))?;
+                    let id: i64 = db.query_row(
+                        "SELECT id FROM menu_semanal WHERE dia=? AND momento=?",
+                        params![dia, momento], |r| r.get(0)).unwrap_or(0);
+                    let item = self.fila_json(db, "menu_semanal", id)?;
+                    self.registrar_actividad(db, yo, "crear", "menu",
+                        &format!("ha puesto en el menú «{plato}»"));
+                    Respuesta::json(200, json!({"ok": true, "item": item}))
+                }
+                _ => self.metodo_no_permitido(&["GET", "PUT"]),
+            }));
+        }
+        if ruta == "/api/menu/a-compra" {
+            if metodo != "POST" {
+                return Ok(Some(self.metodo_no_permitido(&["POST"])));
+            }
+            let body = self.cuerpo_json(pet, MAX_BODY)?;
+            solo_campos(&body, &["dia"])?;
+            let dia = match body.get("dia") {
+                None | Some(Value::Null) => None,
+                Some(v) => Some(v.as_i64().filter(|d| (0..=6).contains(d))
+                    .ok_or_else(|| ErrorApi::mal("Elige un día de la semana."))?),
+            };
+            let mut anadidos: Vec<String> = Vec::new();
+            for item in self.listar(db, "menu_semanal", "dia ASC, momento ASC") {
+                if let Some(d) = dia {
+                    if item["dia"].as_i64() != Some(d) {
+                        continue;
+                    }
+                }
+                let ingredientes = item["ingredientes"].as_str().unwrap_or("");
+                for trozo in ingredientes.split(|c| c == '\n' || c == ',' || c == ';') {
+                    let nombre = trozo.trim().trim_start_matches(['-', '•', ' ']).trim();
+                    if nombre.is_empty() || nombre.chars().count() > 120 {
+                        continue;
+                    }
+                    let ya: bool = db.query_row(
+                        "SELECT COUNT(*) FROM shopping_items
+                         WHERE comprado=0 AND lower(nombre)=lower(?)",
+                        params![nombre], |r| r.get::<_, i64>(0)).unwrap_or(0) > 0;
+                    if ya {
+                        continue;
+                    }
+                    let orden = self.siguiente_orden(db, "shopping_items", None);
+                    if db.execute(
+                        "INSERT INTO shopping_items(nombre, categoria, orden, creado_por)
+                         VALUES(?, 'Menú', ?, ?)", params![nombre, orden, yo]).is_ok() {
+                        anadidos.push(nombre.to_string());
+                    }
+                }
+            }
+            if !anadidos.is_empty() {
+                self.registrar_actividad(db, yo, "crear", "shopping",
+                    &format!("ha pasado {} ingredientes del menú a la compra",
+                             anadidos.len()));
+            }
+            return Ok(Some(Respuesta::json(200, json!({
+                "ok": true, "anadidos": anadidos}))));
+        }
+        if let Some(resto) = ruta.strip_prefix("/api/menu/") {
+            if let Ok(id) = resto.parse::<i64>() {
+                if metodo != "DELETE" {
+                    return Ok(Some(self.metodo_no_permitido(&["DELETE"])));
+                }
+                let _ = self.fila_json(db, "menu_semanal", id)?;
+                db.execute("DELETE FROM menu_semanal WHERE id=?", params![id])
+                    .map_err(|_| ErrorApi::mal("No se ha podido borrar."))?;
+                return Ok(Some(Respuesta::json(200, json!({"ok": true}))));
+            }
+        }
+
+        // ---- Casa al día: vencimientos ------------------------------------
+        if ruta == "/api/vencimientos" {
+            return Ok(Some(match metodo {
+                "GET" => Respuesta::json(200, json!({
+                    "ok": true,
+                    "items": self.listar(db, "vencimientos",
+                                         "fecha ASC, orden ASC, id ASC")})),
+                "POST" => {
+                    let body = self.cuerpo_json(pet, MAX_BODY)?;
+                    let datos = self.validar_vencimiento(&body, None)?;
+                    let orden = self.siguiente_orden(db, "vencimientos", None);
+                    db.execute(
+                        "INSERT INTO vencimientos(titulo, categoria, fecha, nota,
+                                                  avisar_dias, renovar_meses, orden, creado_por)
+                         VALUES(?,?,?,?,?,?,?,?)",
+                        params![
+                            datos["titulo"].as_str().unwrap_or(""),
+                            datos.get("categoria").and_then(|v| v.as_str()).unwrap_or("Casa"),
+                            datos["fecha"].as_str().unwrap_or(""),
+                            datos.get("nota").and_then(|v| v.as_str()).unwrap_or(""),
+                            datos.get("avisar_dias").and_then(|v| v.as_i64()).unwrap_or(30),
+                            datos.get("renovar_meses").and_then(|v| v.as_i64()).unwrap_or(12),
+                            orden, yo],
+                    ).map_err(|_| ErrorApi::mal("No se ha podido guardar."))?;
+                    let item = self.fila_json(db, "vencimientos", db.last_insert_rowid())?;
+                    self.registrar_actividad(db, yo, "crear", "casa",
+                        &format!("ha añadido a Casa al día «{}»",
+                                 item["titulo"].as_str().unwrap_or("")));
+                    Respuesta::json(201, json!({"ok": true, "item": item}))
+                }
+                _ => self.metodo_no_permitido(&["GET", "POST"]),
+            }));
+        }
+        if ruta == "/api/vencimientos/orden" {
+            if metodo != "POST" {
+                return Ok(Some(self.metodo_no_permitido(&["POST"])));
+            }
+            let body = self.cuerpo_json(pet, MAX_BODY)?;
+            let ids = self.ids_de_orden(&body)?;
+            for (i, id) in ids.iter().enumerate() {
+                let _ = db.execute("UPDATE vencimientos SET orden=? WHERE id=?",
+                                   params![i as i64 + 1, id]);
+            }
+            return Ok(Some(Respuesta::json(200, json!({"ok": true}))));
+        }
+        if let Some(resto) = ruta.strip_prefix("/api/vencimientos/") {
+            let partes: Vec<&str> = resto.split('/').collect();
+            if let Ok(id) = partes[0].parse::<i64>() {
+                if partes.len() == 1 {
+                    return Ok(Some(match metodo {
+                        "PATCH" => {
+                            let actual = self.fila_json(db, "vencimientos", id)?;
+                            let body = self.cuerpo_json(pet, MAX_BODY)?;
+                            let datos = self.validar_vencimiento(&body, Some(&actual))?;
+                            for campo in ["titulo", "categoria", "fecha", "nota"] {
+                                if let Some(v) = datos.get(campo).and_then(|v| v.as_str()) {
+                                    let _ = db.execute(
+                                        &format!("UPDATE vencimientos SET {campo}=? WHERE id=?"),
+                                        params![v, id]);
+                                }
+                            }
+                            for campo in ["avisar_dias", "renovar_meses"] {
+                                if let Some(v) = datos.get(campo).and_then(|v| v.as_i64()) {
+                                    let _ = db.execute(
+                                        &format!("UPDATE vencimientos SET {campo}=? WHERE id=?"),
+                                        params![v, id]);
+                                }
+                            }
+                            Respuesta::json(200, json!({
+                                "ok": true, "item": self.fila_json(db, "vencimientos", id)?}))
+                        }
+                        "DELETE" => {
+                            let _ = self.fila_json(db, "vencimientos", id)?;
+                            db.execute("DELETE FROM vencimientos WHERE id=?", params![id])
+                                .map_err(|_| ErrorApi::mal("No se ha podido borrar."))?;
+                            Respuesta::json(200, json!({"ok": true}))
+                        }
+                        _ => self.metodo_no_permitido(&["PATCH", "DELETE"]),
+                    }));
+                }
+                if partes.len() == 2 && metodo == "POST"
+                    && (partes[1] == "renovar" || partes[1] == "duplicar") {
+                    let actual = self.fila_json(db, "vencimientos", id)?;
+                    if partes[1] == "duplicar" {
+                        let orden = self.siguiente_orden(db, "vencimientos", None);
+                        db.execute(
+                            "INSERT INTO vencimientos(titulo, categoria, fecha, nota,
+                                                      avisar_dias, renovar_meses, orden, creado_por)
+                             VALUES(?,?,?,?,?,?,?,?)",
+                            params![
+                                actual["titulo"].as_str().unwrap_or(""),
+                                actual["categoria"].as_str().unwrap_or("Casa"),
+                                actual["fecha"].as_str().unwrap_or(""),
+                                actual["nota"].as_str().unwrap_or(""),
+                                actual["avisar_dias"].as_i64().unwrap_or(30),
+                                actual["renovar_meses"].as_i64().unwrap_or(12),
+                                orden, yo],
+                        ).map_err(|_| ErrorApi::mal("No se ha podido duplicar."))?;
+                        return Ok(Some(Respuesta::json(201, json!({
+                            "ok": true,
+                            "item": self.fila_json(db, "vencimientos", db.last_insert_rowid())?}))));
+                    }
+                    let body = self.cuerpo_json(pet, MAX_BODY)?;
+                    solo_campos(&body, &["meses"])?;
+                    let meses = match body.get("meses") {
+                        None | Some(Value::Null) =>
+                            actual["renovar_meses"].as_i64().unwrap_or(12),
+                        Some(v) => v.as_i64().filter(|m| (1..=120).contains(m))
+                            .ok_or_else(|| ErrorApi::mal(
+                                "Los meses de renovación deben estar entre 1 y 120."))?,
+                    };
+                    let fecha = NaiveDate::parse_from_str(
+                        actual["fecha"].as_str().unwrap_or(""), "%Y-%m-%d")
+                        .map_err(|_| ErrorApi::mal("La fecha guardada no es válida."))?;
+                    // Renovar desde hoy si ya venció; si no, desde su fecha.
+                    let base = fecha.max(Local::now().date_naive());
+                    let nueva = sumar_meses(base, meses);
+                    let _ = db.execute(
+                        "UPDATE vencimientos SET fecha=?, hecho_por=? WHERE id=?",
+                        params![nueva.format("%Y-%m-%d").to_string(), yo, id]);
+                    self.registrar_actividad(db, yo, "hecho", "casa",
+                        &format!("ha renovado «{}» hasta el {}",
+                                 actual["titulo"].as_str().unwrap_or(""),
+                                 nueva.format("%d/%m/%Y")));
+                    return Ok(Some(Respuesta::json(200, json!({
+                        "ok": true, "item": self.fila_json(db, "vencimientos", id)?}))));
+                }
+            }
+        }
+
+        // ---- Tiempo de hoy (ciudad; el pronóstico lo pide el navegador) ---
+        if ruta == "/api/tiempo" {
+            return Ok(Some(match metodo {
+                "GET" => Respuesta::json(200, json!({
+                    "ok": true, "tiempo": self.config_tiempo(db)})),
+                "PUT" | "POST" | "PATCH" => {
+                    if !es_admin { prohibido() } else {
+                        let body = self.cuerpo_json(pet, MAX_BODY)?;
+                        solo_campos(&body, &["ciudad", "latitud", "longitud"])?;
+                        let ciudad = texto(&body, "ciudad", 80, false)?;
+                        let numero = |campo: &str, min: f64, max: f64| -> Resultado<Option<f64>> {
+                            match body.get(campo) {
+                                None | Some(Value::Null) => Ok(None),
+                                Some(v) => match v.as_f64() {
+                                    Some(n) if n.is_finite() && n >= min && n <= max => Ok(Some(n)),
+                                    _ => Err(ErrorApi::mal(format!(
+                                        "El campo «{campo}» no es válido."))),
+                                },
+                            }
+                        };
+                        let latitud = numero("latitud", -90.0, 90.0)?;
+                        let longitud = numero("longitud", -180.0, 180.0)?;
+                        if ciudad.is_empty() && (latitud.is_some() || longitud.is_some()) {
+                            return Err(ErrorApi::mal("Escribe primero la ciudad."));
+                        }
+                        if !ciudad.is_empty() && (latitud.is_none() || longitud.is_none()) {
+                            return Err(ErrorApi::mal(
+                                "Elige la ciudad de la lista para guardar su ubicación."));
+                        }
+                        let config = json!({"ciudad": ciudad, "latitud": latitud,
+                                            "longitud": longitud});
+                        db.execute(
+                            "INSERT INTO settings(clave, valor) VALUES('tiempo', ?)
+                             ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor",
+                            params![config.to_string()],
+                        ).map_err(|_| ErrorApi::mal("No se ha podido guardar la ciudad."))?;
+                        Respuesta::json(200, json!({"ok": true, "tiempo": config}))
+                    }
+                }
+                _ => self.metodo_no_permitido(&["GET", "PUT"]),
+            }));
+        }
+        Ok(None)
+    }
+
+    fn validar_vencimiento(
+        &self, body: &Map<String, Value>, actual: Option<&Value>,
+    ) -> Resultado<Map<String, Value>> {
+        solo_campos(body, &["titulo", "categoria", "fecha", "nota",
+                            "avisar_dias", "renovar_meses"])?;
+        let mut datos = Map::new();
+        if body.contains_key("titulo") || actual.is_none() {
+            datos.insert("titulo".into(), json!(texto(body, "titulo", 120, true)?));
+        }
+        if body.contains_key("categoria") {
+            let categoria = texto(body, "categoria", 40, false)?;
+            datos.insert("categoria".into(),
+                         json!(if categoria.is_empty() { "Casa".into() } else { categoria }));
+        }
+        if body.contains_key("fecha") || actual.is_none() {
+            let fecha = body.get("fecha").cloned().unwrap_or(Value::Null);
+            let fecha = fecha_valida(&fecha)?
+                .ok_or_else(|| ErrorApi::mal("Elige la fecha de vencimiento."))?;
+            datos.insert("fecha".into(), json!(fecha));
+        }
+        if body.contains_key("nota") {
+            datos.insert("nota".into(), json!(texto(body, "nota", 300, false)?));
+        }
+        for (campo, min, max) in [("avisar_dias", 0, 365), ("renovar_meses", 1, 120)] {
+            if body.contains_key(campo) {
+                let valor = body[campo].as_i64().filter(|n| *n >= min && *n <= max)
+                    .ok_or_else(|| ErrorApi::mal(format!(
+                        "El campo «{campo}» debe estar entre {min} y {max}.")))?;
+                datos.insert(campo.into(), json!(valor));
+            }
+        }
+        Ok(datos)
     }
 
     // -- secciones personalizables (panel de administrador) ------------------
@@ -3469,6 +4482,7 @@ impl App {
             "js" => "text/javascript; charset=utf-8",
             "svg" => "image/svg+xml",
             "png" => "image/png",
+            "jpg" | "jpeg" => "image/jpeg",
             "webmanifest" => "application/manifest+json; charset=utf-8",
             _ => "application/octet-stream",
         };
@@ -3482,7 +4496,7 @@ impl App {
             respuesta = respuesta
                 .con_cabecera("Cache-Control", "no-cache".into())
                 .con_cabecera("Service-Worker-Allowed", "/".into());
-        } else if seguro.ends_with(".png") || seguro.ends_with(".svg") || seguro.ends_with(".webmanifest") {
+        } else if seguro.ends_with(".png") || seguro.ends_with(".jpg") || seguro.ends_with(".svg") || seguro.ends_with(".webmanifest") {
             respuesta = respuesta.con_cabecera("Cache-Control", "public, max-age=86400".into());
         } else {
             respuesta = respuesta.con_cabecera("Cache-Control", "no-cache".into());
@@ -4278,4 +5292,160 @@ mod tests {
         assert!(!salida.is_empty());
         assert!(salida[0]["cuando"].as_str().is_some());
     }
+    #[test]
+    fn sorteos_rueda_historial_y_permisos() {
+        let (app, _dir) = app_temporal("sorteos");
+        let cookie = crear_admin(&app);
+        let cookie_mama = crear_mama(&app, &cookie);
+        // Al abrir, el antiguo «¿Quién friega hoy?» ya es un sorteo con
+        // resultado de hoy e historial.
+        let r = app.manejar(&pet("GET", "/api/sorteos", Value::Null, Some(cookie.clone())));
+        assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.cuerpo));
+        let items = json_de(&r)["items"].clone();
+        assert_eq!(items.as_array().unwrap().len(), 1);
+        assert_eq!(items[0]["nombre"], "¿Quién friega hoy?");
+        assert!(items[0]["actual"]["elegido_nombre"].is_string());
+        assert_eq!(items[0]["historial"].as_array().unwrap().len(), 1);
+        // Mamá no puede crear sorteos; Arturo sí, con participantes.
+        assert_eq!(app.manejar(&pet("POST", "/api/sorteos",
+            json!({"nombre": "Basura", "participantes": [1, 2]}),
+            Some(cookie_mama.clone()))).status, 403);
+        let r = app.manejar(&pet("POST", "/api/sorteos",
+            json!({"nombre": "Sacar la basura", "icono": "🗑️", "color": "#22c55e",
+                   "frecuencia": "semanal", "modo": "rueda",
+                   "participantes": [1, 2]}), Some(cookie.clone())));
+        assert_eq!(r.status, 201, "{}", String::from_utf8_lossy(&r.cuerpo));
+        let basura = json_de(&r)["item"].clone();
+        let id = basura["id"].as_i64().unwrap();
+        let elegido1 = basura["actual"]["user_id"].as_i64().unwrap();
+        // Rehacer: el anterior queda en el historial como sustituido y la
+        // rueda justa elige a la otra persona (le ha tocado menos veces).
+        let r = app.manejar(&pet("POST", &format!("/api/sorteos/{id}/sortear"),
+            json!({}), Some(cookie.clone())));
+        assert_eq!(r.status, 200);
+        let item = json_de(&r)["item"].clone();
+        assert_ne!(item["actual"]["user_id"].as_i64().unwrap(), elegido1);
+        let historial = item["historial"].as_array().unwrap();
+        assert_eq!(historial.len(), 2);
+        assert!(historial.iter().any(|h| h["estado"] == "sustituido"));
+        // Marcar hecho registra quién lo hizo.
+        let r = app.manejar(&pet("POST", &format!("/api/sorteos/{id}/hecho"),
+            json!({"hecho": true}), Some(cookie_mama.clone())));
+        assert_eq!(r.status, 200);
+        assert_eq!(json_de(&r)["item"]["actual"]["hecho"], true);
+        assert_eq!(json_de(&r)["item"]["actual"]["hecho_por_nombre"], "Mamá");
+        // Editar nombre/participantes, ocultar y reordenar.
+        let r = app.manejar(&pet("PATCH", &format!("/api/sorteos/{id}"),
+            json!({"nombre": "Basura y reciclaje", "visible": false,
+                   "participantes": [2]}), Some(cookie.clone())));
+        assert_eq!(json_de(&r)["item"]["nombre"], "Basura y reciclaje");
+        assert_eq!(json_de(&r)["item"]["visible"], false);
+        assert_eq!(json_de(&r)["item"]["participantes"], json!([2]));
+        let r = app.manejar(&pet("POST", "/api/sorteos/orden",
+            json!({"ids": [id, 1]}), Some(cookie.clone())));
+        assert_eq!(json_de(&r)["items"][0]["id"], id);
+        // Participante inexistente y modo raro se rechazan.
+        assert_eq!(app.manejar(&pet("POST", "/api/sorteos",
+            json!({"nombre": "X", "participantes": [99]}), Some(cookie.clone()))).status, 400);
+        assert_eq!(app.manejar(&pet("POST", "/api/sorteos",
+            json!({"nombre": "X", "modo": "trampa", "participantes": [1]}),
+            Some(cookie.clone()))).status, 400);
+        // Borrar (la UI pide doble toque; la API exige admin).
+        assert_eq!(app.manejar(&pet("DELETE", &format!("/api/sorteos/{id}"),
+            Value::Null, Some(cookie_mama))).status, 403);
+        assert_eq!(app.manejar(&pet("DELETE", &format!("/api/sorteos/{id}"),
+            Value::Null, Some(cookie))).status, 200);
+    }
+
+    #[test]
+    fn menu_a_compra_vencimientos_y_tiempo() {
+        let (app, _dir) = app_temporal("casa06");
+        let cookie = crear_admin(&app);
+        let cookie_mama = crear_mama(&app, &cookie);
+        // Menú del lunes y paso de ingredientes a la compra sin duplicar.
+        let r = app.manejar(&pet("PUT", "/api/menu",
+            json!({"dia": 0, "momento": "comida", "plato": "Lentejas",
+                   "ingredientes": "Lentejas\nZanahorias, Cebolla"}),
+            Some(cookie_mama.clone())));
+        assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.cuerpo));
+        assert_eq!(json_de(&r)["item"]["creado_por_nombre"], "Mamá");
+        app.manejar(&pet("POST", "/api/shopping",
+            json!({"nombre": "Cebolla"}), Some(cookie.clone())));
+        let r = app.manejar(&pet("POST", "/api/menu/a-compra",
+            json!({"dia": 0}), Some(cookie.clone())));
+        let anadidos = json_de(&r)["anadidos"].clone();
+        assert_eq!(anadidos, json!(["Lentejas", "Zanahorias"]));
+        let r = app.manejar(&pet("GET", "/api/shopping", Value::Null, Some(cookie.clone())));
+        assert!(json_de(&r)["items"].as_array().unwrap().iter()
+            .any(|i| i["nombre"] == "Lentejas" && i["categoria"] == "Menú"));
+        // Vencimiento: crear, renovar sumando meses y duplicar.
+        let r = app.manejar(&pet("POST", "/api/vencimientos",
+            json!({"titulo": "Revisión de la caldera", "categoria": "Casa",
+                   "fecha": "2020-01-31", "avisar_dias": 30, "renovar_meses": 12}),
+            Some(cookie.clone())));
+        assert_eq!(r.status, 201, "{}", String::from_utf8_lossy(&r.cuerpo));
+        let id = json_de(&r)["item"]["id"].as_i64().unwrap();
+        let r = app.manejar(&pet("POST", &format!("/api/vencimientos/{id}/renovar"),
+            json!({}), Some(cookie_mama.clone())));
+        assert_eq!(r.status, 200);
+        let fecha = json_de(&r)["item"]["fecha"].as_str().unwrap().to_string();
+        assert!(fecha.as_str() > Local::now().format("%Y-%m-%d").to_string().as_str());
+        assert_eq!(json_de(&r)["item"]["hecho_por_nombre"], "Mamá");
+        assert_eq!(app.manejar(&pet("POST", &format!("/api/vencimientos/{id}/duplicar"),
+            json!({}), Some(cookie.clone()))).status, 201);
+        assert_eq!(app.manejar(&pet("POST", "/api/vencimientos",
+            json!({"titulo": "X", "fecha": "31/12/2026"}), Some(cookie.clone()))).status, 400);
+        // Tiempo: solo admin guarda la ciudad; todos la leen.
+        assert_eq!(app.manejar(&pet("PUT", "/api/tiempo",
+            json!({"ciudad": "Madrid", "latitud": 40.4168, "longitud": -3.7038}),
+            Some(cookie_mama.clone()))).status, 403);
+        let r = app.manejar(&pet("PUT", "/api/tiempo",
+            json!({"ciudad": "Madrid", "latitud": 40.4168, "longitud": -3.7038}),
+            Some(cookie.clone())));
+        assert_eq!(r.status, 200);
+        let r = app.manejar(&pet("GET", "/api/tiempo", Value::Null, Some(cookie_mama)));
+        assert_eq!(json_de(&r)["tiempo"]["ciudad"], "Madrid");
+        // El buscador encuentra menú y vencimientos.
+        let r = app.manejar(&pet("GET", "/api/buscar?q=lentejas", Value::Null,
+            Some(cookie.clone())));
+        assert!(json_de(&r)["items"].as_array().unwrap().iter()
+            .any(|i| i["tipo"] == "menu"));
+        let r = app.manejar(&pet("GET", "/api/buscar?q=caldera", Value::Null, Some(cookie)));
+        assert!(json_de(&r)["items"].as_array().unwrap().iter()
+            .any(|i| i["tipo"] == "casa"));
+    }
+
+    #[test]
+    fn copia_seguridad_incluye_sorteos_menu_y_vencimientos() {
+        let (app, _dir) = app_temporal("copia06");
+        let cookie = crear_admin(&app);
+        app.manejar(&pet("POST", "/api/sorteos",
+            json!({"nombre": "Elegir película", "frecuencia": "manual",
+                   "modo": "azar", "participantes": [1]}), Some(cookie.clone())));
+        app.manejar(&pet("PUT", "/api/menu",
+            json!({"dia": 6, "momento": "comida", "plato": "Paella",
+                   "ingredientes": "Arroz"}), Some(cookie.clone())));
+        app.manejar(&pet("POST", "/api/vencimientos",
+            json!({"titulo": "ITV del coche", "categoria": "Coche",
+                   "fecha": "2027-03-15"}), Some(cookie.clone())));
+        let r = app.manejar(&pet("GET", "/api/export", Value::Null, Some(cookie.clone())));
+        let copia = json_de(&r)["datos"].clone();
+        assert!(copia["sorteos"].as_array().unwrap().iter()
+            .any(|s| s["nombre"] == "Elegir película"));
+        assert_eq!(copia["menu"][0]["plato"], "Paella");
+        assert_eq!(copia["vencimientos"][0]["titulo"], "ITV del coche");
+        // Importar la misma copia no duplica ni pierde nada.
+        let r = app.manejar(&pet("POST", "/api/import",
+            json!({"datos": copia}), Some(cookie.clone())));
+        assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.cuerpo));
+        let r = app.manejar(&pet("GET", "/api/sorteos", Value::Null, Some(cookie.clone())));
+        let lista = json_de(&r);
+        let nombres: Vec<&str> = lista["items"].as_array().unwrap().iter()
+            .map(|s| s["nombre"].as_str().unwrap()).collect();
+        assert!(nombres.contains(&"Elegir película"));
+        let r = app.manejar(&pet("GET", "/api/menu", Value::Null, Some(cookie)));
+        assert_eq!(json_de(&r)["items"].as_array().unwrap().len(), 1);
+    }
+
+
 }

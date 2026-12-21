@@ -1,6 +1,6 @@
 {
   "background_color": "#f3f5fb",
-  "description": "El panel familiar de casa: compra, tareas, recordatorios, notas, familia y ayuda.",
+  "description": "El panel familiar de casa: compra, tareas, recordatorios, notas, familia, sorteos, calendario, menú y ayuda.",
   "display": "standalone",
   "icons": [
     {
@@ -53,6 +53,19 @@
       "name": "Lista de la compra",
       "short_name": "Compra",
       "url": "./index.html#/compra"
+    },
+    {
+      "description": "A quién le toca cada cosa, con historial",
+      "icons": [
+        {
+          "sizes": "192x192",
+          "src": "./icon-192.png",
+          "type": "image/png"
+        }
+      ],
+      "name": "Sorteos",
+      "short_name": "Sorteos",
+      "url": "./index.html#/sorteos"
     },
     {
       "description": "Explicado fácil, paso a paso",
