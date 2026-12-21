@@ -1,22 +1,43 @@
 # CasaPanel Homelab — arranque con Docker Compose.
-# Copia .env.example a .env, ajusta los valores y ejecuta: docker compose up -d
+#
+# Puesta en marcha (resumen; guía completa en docs/despliegue.md):
+#   1. cp .env.example .env   y ajusta el puerto si quieres
+#   2. docker compose up -d --build
+#   3. Abre http://IP-DE-TU-SERVIDOR:8080 y crea la primera cuenta (admin)
+#   4. Ponlo tras Zoraxy con un subdominio (docs/zoraxy.md)
 services:
   casapanel:
     build: .
     container_name: casapanel
     restart: unless-stopped
     ports:
-      # Puerto en el host configurable; el contenedor siempre escucha en 8080.
-      # Consejo: deja el panel solo en la red local o tras Zoraxy (ver docs/zoraxy.md).
+      # Puerto en tu servidor (host) -> 8080 dentro del contenedor.
+      # Cámbialo en .env con CASAPANEL_PUERTO_HOST si el 8080 está ocupado.
+      # En Zoraxy, el destino es la IP del servidor y este puerto.
       - "${CASAPANEL_PUERTO_HOST:-8080}:8080"
     environment:
-      CASAPANEL_PIN: "${CASAPANEL_PIN:-}"
+      # 1 = datos de ejemplo la primera vez (puedes borrarlos desde la app).
       CASAPANEL_SEED_DEMO: "${CASAPANEL_SEED_DEMO:-1}"
-      # Si montas tu config privada, descomenta también el volumen de abajo:
+      CASAPANEL_DB: /data/casapanel.db
+      # APK + version.json para que la app Android se actualice sola:
+      CASAPANEL_ACTUALIZACIONES: /data/actualizaciones
+      # Contactos iniciales opcionales (solo siembran la primera vez):
+      # descomenta esta línea y el volumen de config.json de abajo.
       # CASAPANEL_CONFIG: /config/config.json
     volumes:
+      # TODO lo que importa vive en este volumen: la base de datos
+      # (cuentas, fotos de perfil, compra, tareas…) y la carpeta
+      # actualizaciones/ con el APK para la app Android.
+      # Copia de seguridad = copiar este volumen (ver docs/despliegue.md).
       - casapanel-data:/data
       # - ./config.json:/config/config.json:ro
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
 
 volumes:
   casapanel-data:

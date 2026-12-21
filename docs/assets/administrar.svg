@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" font-family="system-ui,sans-serif"><rect width="900" height="620" rx="24" fill="#f3f5fb"/><text x="40" y="60" font-size="32" font-weight="800" fill="#172033">🛠️ Administrar</text>
+<text x="40" y="92" font-size="16" fill="#55647c">Personas, secciones nuevas y actualizaciones. Solo lo ves tú.</text>
+<rect x="40" y="120" width="820" height="210" rx="20" fill="#fff" stroke="#dfe6f2"/>
+<text x="66" y="162" font-size="20" font-weight="700" fill="#172033">🎨 Personalizar la casa: secciones</text>
+<text x="66" y="202" font-size="17" fill="#172033">🛒 Compra</text><rect x="640" y="178" width="86" height="32" rx="16" fill="#e9edf7"/><text x="683" y="200" font-size="14" text-anchor="middle" fill="#172033">Ocultar</text><text x="760" y="200" font-size="17" fill="#172033">↑ ↓</text><text x="66" y="240" font-size="17" fill="#172033">🐶 Mascotas</text><rect x="640" y="216" width="86" height="32" rx="16" fill="#e9edf7"/><text x="683" y="238" font-size="14" text-anchor="middle" fill="#172033">Ocultar</text><text x="760" y="238" font-size="17" fill="#172033">↑ ↓</text><text x="66" y="278" font-size="17" fill="#172033">📝 Notas</text><rect x="640" y="254" width="86" height="32" rx="16" fill="#e9edf7"/><text x="683" y="276" font-size="14" text-anchor="middle" fill="#172033">Ocultar</text><text x="760" y="276" font-size="17" fill="#172033">↑ ↓</text>
+<rect x="40" y="356" width="820" height="224" rx="20" fill="#fff" stroke="#dfe6f2"/>
+<text x="66" y="398" font-size="20" font-weight="700" fill="#172033">➕ Añadir una sección nueva</text>
+<rect x="66" y="420" width="300" height="52" rx="12" fill="#f7f9fd" stroke="#dfe6f2"/><text x="84" y="453" font-size="17" fill="#172033">Mascotas</text>
+<rect x="386" y="420" width="360" height="52" rx="12" fill="#f7f9fd" stroke="#dfe6f2"/><text x="404" y="453" font-size="16" fill="#172033">Lista con casillas</text>
+<text x="66" y="516" font-size="30">🐶 🐱 🌱 🚗 🎂 💊 🧹 📚</text>
+<rect x="560" y="496" width="274" height="56" rx="28" fill="#6366f1"/><text x="697" y="531" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">Aplicar: crear la sección</text></svg>

@@ -1,0 +1,31 @@
+# Workflow de publicación de versiones de CasaPanel.
+# CÓMO ACTIVARLO: en GitHub, Actions -> New workflow -> pega este contenido
+# en .github/workflows/release.yml y guarda. A partir de ahí, al crear una
+# etiqueta vX.Y.Z se compila el binario Rust y se publica la release con
+# checksums. (La app Android se compila y firma aparte, siempre con la
+# misma clave, y se adjunta a la release a mano.)
+name: Publicar versión
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compilar y probar
+        run: |
+          cargo test --release
+          cargo build --release
+          cp target/release/casapanel casapanel-linux-x86_64
+          sha256sum casapanel-linux-x86_64 > SHA256SUMS.txt
+      - name: Publicar release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            casapanel-linux-x86_64
+            SHA256SUMS.txt
+          generate_release_notes: true

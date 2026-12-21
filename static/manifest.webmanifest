@@ -1,0 +1,73 @@
+{
+    "background_color": "#f3f5fb",
+    "description": "El panel familiar de casa: compra, tareas, recordatorios, notas, familia y ayuda.",
+    "display": "standalone",
+    "icons": [
+        {
+            "purpose": "any",
+            "sizes": "any",
+            "src": "/icon.svg",
+            "type": "image/svg+xml"
+        },
+        {
+            "purpose": "any",
+            "sizes": "192x192",
+            "src": "/icon-192.png",
+            "type": "image/png"
+        },
+        {
+            "purpose": "any maskable",
+            "sizes": "512x512",
+            "src": "/icon-512.png",
+            "type": "image/png"
+        }
+    ],
+    "lang": "es",
+    "name": "CasaPanel Homelab",
+    "orientation": "any",
+    "scope": "/",
+    "short_name": "CasaPanel",
+    "shortcuts": [
+        {
+            "description": "Qu\u00e9 toca hoy y ma\u00f1ana, con letra grande",
+            "icons": [
+                {
+                    "sizes": "192x192",
+                    "src": "/icon-192.png",
+                    "type": "image/png"
+                }
+            ],
+            "name": "Recordatorios",
+            "short_name": "Recordatorios",
+            "url": "/#/recordatorios"
+        },
+        {
+            "description": "La lista de la compra de la familia",
+            "icons": [
+                {
+                    "sizes": "192x192",
+                    "src": "/icon-192.png",
+                    "type": "image/png"
+                }
+            ],
+            "name": "Lista de la compra",
+            "short_name": "Compra",
+            "url": "/#/compra"
+        },
+        {
+            "description": "Explicado f\u00e1cil, paso a paso",
+            "icons": [
+                {
+                    "sizes": "192x192",
+                    "src": "/icon-192.png",
+                    "type": "image/png"
+                }
+            ],
+            "name": "Ayuda",
+            "short_name": "Ayuda",
+            "url": "/#/ayuda"
+        }
+    ],
+    "start_url": "/#/inicio",
+    "theme_color": "#6366f1"
+}

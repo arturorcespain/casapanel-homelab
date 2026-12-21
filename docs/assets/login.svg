@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" font-family="system-ui,sans-serif"><rect width="900" height="620" rx="24" fill="#f3f5fb"/><rect x="230" y="70" width="440" height="480" rx="28" fill="#fff" stroke="#dfe6f2"/>
+<rect x="409" y="110" width="82" height="82" rx="26" fill="#6366f1"/><text x="450" y="164" font-size="42" text-anchor="middle">🏠</text>
+<text x="450" y="240" font-size="28" font-weight="800" fill="#172033" text-anchor="middle">Hola de nuevo 👋</text>
+<text x="450" y="272" font-size="16" fill="#55647c" text-anchor="middle">Entra con tu usuario para ver lo de casa.</text>
+<rect x="280" y="310" width="340" height="56" rx="14" fill="#f7f9fd" stroke="#dfe6f2"/><text x="300" y="345" font-size="17" fill="#172033">arturo</text>
+<rect x="280" y="384" width="340" height="56" rx="14" fill="#f7f9fd" stroke="#dfe6f2"/><text x="300" y="419" font-size="17" fill="#172033">••••••••</text>
+<rect x="280" y="460" width="340" height="60" rx="30" fill="#6366f1"/><text x="450" y="497" font-size="19" font-weight="700" fill="#fff" text-anchor="middle">Entrar</text></svg>

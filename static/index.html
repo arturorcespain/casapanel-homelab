@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Inicio · CasaPanel Homelab</title>
+  <meta name="description" content="CasaPanel Homelab: el panel familiar de tu servidor doméstico. Compra, tareas, recordatorios, notas, familia y ayuda, cada cosa en su propia página, en móvil, tablet y ordenador.">
+  <meta name="theme-color" content="#6366f1">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="CasaPanel">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script>
+    /* Aplica tema y modo accesible antes de pintar: sin parpadeos. */
+    (function () {
+      try {
+        var tema = localStorage.getItem("casapanel-tema");
+        if (!tema) tema = matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
+        document.documentElement.dataset.tema = tema;
+        if (localStorage.getItem("casapanel-accesible") === "1") {
+          document.documentElement.classList.add("accesible");
+        }
+      } catch (e) { document.documentElement.dataset.tema = "claro"; }
+    })();
+  </script>
+</head>
+<body>
+  <a class="saltar" href="#vista">Saltar al contenido</a>
+
+  <div class="app">
+    <!-- Barra lateral (ordenador) / raíl (tablet). En móvil se oculta. -->
+    <aside class="lateral" aria-label="Aplicaciones de CasaPanel">
+      <a class="marca" href="#/inicio" aria-label="CasaPanel, ir al inicio">
+        <span class="marca-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+        </span>
+        <span class="marca-texto"><strong>CasaPanel</strong><small>El panel de casa</small></span>
+      </a>
+      <nav id="nav-lateral" class="nav-lateral" aria-label="Aplicaciones"></nav>
+      <p class="lateral-pie"><span id="punto-conexion" class="punto" aria-hidden="true"></span><span id="estado-conexion">Conectando…</span></p>
+    </aside>
+
+    <div class="columna">
+      <header class="barra-superior">
+        <a class="marca marca-movil" href="#/inicio" aria-label="CasaPanel, ir al inicio">
+          <span class="marca-icono" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+          </span>
+          <strong>CasaPanel</strong>
+        </a>
+        <span class="barra-espacio"></span>
+        <button id="btn-accesible" class="btn-icono btn-texto" type="button" aria-pressed="false" title="Letra grande y alto contraste">
+          <span aria-hidden="true" class="icono-aa">Aa</span><span class="btn-etiqueta">Letra grande</span>
+        </button>
+        <button id="btn-tema" class="btn-icono" type="button" aria-pressed="false" title="Cambiar entre modo claro y oscuro" aria-label="Cambiar entre modo claro y oscuro"></button>
+        <button id="btn-refrescar" class="btn-icono" type="button" title="Actualizar los datos" aria-label="Actualizar los datos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+        <a id="btn-perfil" class="btn-icono btn-perfil oculto" href="#/perfil" aria-label="Mi perfil"></a>
+      </header>
+
+      <p id="banner-demo" class="banner-demo oculto" role="status">
+        🧪 <strong>Modo demo</strong> · datos de ejemplo, nada de lo que toques se guarda
+      </p>
+
+      <!-- Entrar con usuario y contraseña (o crear la primera cuenta).
+           Lo pinta app.js según haya cuentas o no. -->
+      <section id="login" class="login oculto" aria-labelledby="login-titulo">
+        <div class="login-tarjeta"></div>
+      </section>
+
+      <!-- Aquí se pinta cada aplicación según la ruta (#/compra, #/recordatorios…) -->
+      <main id="vista" class="vista" aria-live="off"></main>
+
+      <footer class="pie">
+        <p>CasaPanel Homelab · Hecho en casa, para casa · <a href="#/ayuda">¿Necesitas ayuda?</a></p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Barra inferior del móvil: 5 accesos + «Más» con el resto -->
+  <nav id="nav-movil" class="nav-movil" aria-label="Aplicaciones"></nav>
+
+  <!-- Hoja «Más aplicaciones» (móvil) -->
+  <div id="hoja-mas" class="hoja oculto" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo">
+    <button class="hoja-fondo" type="button" data-cerrar-mas aria-label="Cerrar"></button>
+    <div class="hoja-panel">
+      <div class="hoja-asa" aria-hidden="true"></div>
+      <h2 id="hoja-titulo">Todas las aplicaciones</h2>
+      <div id="hoja-apps" class="hoja-apps"></div>
+      <button class="btn suave ancho" type="button" data-cerrar-mas>Cerrar</button>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript>
+    <p style="padding:2rem;font-family:sans-serif">CasaPanel necesita JavaScript para funcionar. Actívalo en tu navegador, por favor.</p>
+  </noscript>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 """Genera una carpeta demo estática de CasaPanel, sin backend.
 
-Copia ``app/static`` a la carpeta destino, activa el modo demo
+Copia ``static`` a la carpeta destino, activa el modo demo
 (``window.CASAPANEL_DEMO = true``) y convierte las rutas absolutas en
 relativas, para poder publicar la demo en cualquier hosting estático
 (GitHub Pages, un zip, abrirla desde el móvil…) y enseñarla a la familia
@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-ESTATICOS = RAIZ / "app" / "static"
+ESTATICOS = RAIZ / "static"
 
 
 def generar(destino: Path) -> Path:

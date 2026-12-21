@@ -21,7 +21,7 @@ Red local ─────────▶ CasaPanel :8080 (opcional, solo LAN)
 
 1. **Arranca CasaPanel** con Docker Compose como indica el README y comprueba
    en local: `curl http://localhost:8080/api/health`.
-2. **Define un PIN** en `.env` (`CASAPANEL_PIN=...`) aunque Zoraxy proteja el
+2. **Crea tu cuenta de administrador** al abrir CasaPanel la primera vez, aunque Zoraxy proteja el
    acceso: es defensa en profundidad.
 3. **Crea el host en Zoraxy**: nuevo proxy inverso con
    - Dominio: `panel.tudominio.example`
@@ -38,7 +38,7 @@ Red local ─────────▶ CasaPanel :8080 (opcional, solo LAN)
 ## Comprobación final
 
 - Desde fuera de casa (datos móviles): `https://panel.tudominio.example`
-  pide el PIN y muestra el panel familiar.
+  pide tu usuario y contraseña y muestra el panel familiar.
 - Desde un país no permitido (o una VPN extranjera): Zoraxy corta antes de
   llegar al panel.
 - `http://<tu-ip-pública>:8080` no responde: el puerto no está abierto.

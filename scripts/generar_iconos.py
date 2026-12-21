@@ -12,7 +12,7 @@ import zlib
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-DESTINO = RAIZ / "app" / "static"
+DESTINO = RAIZ / "static"
 
 
 def _chunk(tipo: bytes, datos: bytes) -> bytes:

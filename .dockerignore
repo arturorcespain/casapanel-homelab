@@ -4,9 +4,10 @@
 config.json
 data/
 *.db
-__pycache__/
-*.py[cod]
-tests/
+target/
+dist/
+*.apk
+demo/
 docs/
 README.md
 CHANGELOG.md

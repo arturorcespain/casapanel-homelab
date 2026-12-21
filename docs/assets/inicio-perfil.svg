@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" font-family="system-ui,sans-serif"><rect width="900" height="620" rx="24" fill="#f3f5fb"/><rect width="900" height="620" rx="24" fill="#fff"/>
+<rect width="210" height="620" fill="#f7f9fd"/><text x="24" y="48" font-size="22" font-weight="800" fill="#172033">🏠 CasaPanel</text>
+<text x="24" y="110" font-size="17" fill="#172033">🏠 Inicio</text><text x="24" y="156" font-size="17" fill="#172033">🛒 Compra</text><text x="24" y="202" font-size="17" fill="#172033">✅ Tareas</text><text x="24" y="248" font-size="17" fill="#172033">⏰ Recordatorios</text><text x="24" y="294" font-size="17" fill="#172033">📝 Notas</text><text x="24" y="340" font-size="17" fill="#172033">👨‍👩‍👦 Familia</text><text x="24" y="386" font-size="17" fill="#172033">🐶 Mascotas</text><text x="24" y="432" font-size="17" fill="#172033">🛠️ Administrar</text>
+<circle cx="300" cy="90" r="42" fill="#6366f1"/><text x="300" y="104" font-size="38" font-weight="800" fill="#fff" text-anchor="middle">A</text>
+<text x="360" y="82" font-size="30" font-weight="800" fill="#172033">Buenos días, Arturo 👋</text>
+<text x="360" y="112" font-size="16" fill="#55647c">lunes, 21 de diciembre · 09:00</text>
+<rect x="240" y="150" width="620" height="118" rx="18" fill="#fff" stroke="#dfe6f2"/>
+<text x="262" y="182" font-size="17" font-weight="700" fill="#172033">Actividad de la familia</text>
+<circle cx="278" cy="212" r="13" fill="#ec4899"/><text x="278" y="218" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">M</text>
+<text x="302" y="218" font-size="15" fill="#172033"><tspan font-weight="700">Mamá</tspan> añadió «Leche» a la compra</text>
+<circle cx="278" cy="244" r="13" fill="#22c55e"/><text x="278" y="250" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">P</text>
+<text x="302" y="250" font-size="15" fill="#172033"><tspan font-weight="700">Papá</tspan> marcó hecho «Paseo de la tarde»</text>
+<rect x="240" y="292" width="196" height="128" rx="20" fill="#22c55e"/><text x="258" y="336" font-size="30">🛒</text><text x="258" y="374" font-size="20" font-weight="700" fill="#fff">Compra</text><text x="258" y="400" font-size="13" fill="#ffffffdd">Creado por Mamá</text>
+<rect x="452" y="292" width="196" height="128" rx="20" fill="#ec4899"/><text x="470" y="336" font-size="30">⏰</text><text x="470" y="374" font-size="20" font-weight="700" fill="#fff">Recordatorios</text><text x="470" y="400" font-size="13" fill="#ffffffdd">Pastilla · 09:00</text>
+<rect x="664" y="292" width="196" height="128" rx="20" fill="#22c55e"/><text x="682" y="336" font-size="30">🐶</text><text x="682" y="374" font-size="20" font-weight="700" fill="#fff">Mascotas</text><text x="682" y="400" font-size="13" fill="#ffffffdd">Sección nueva</text>
+<rect x="240" y="440" width="196" height="128" rx="20" fill="#f59e0b"/><text x="258" y="484" font-size="30">✅</text><text x="258" y="522" font-size="20" font-weight="700" fill="#fff">Tareas</text><text x="258" y="548" font-size="13" fill="#ffffffdd">3 pendientes</text>
+<rect x="452" y="440" width="196" height="128" rx="20" fill="#a855f7"/><text x="470" y="484" font-size="30">📝</text><text x="470" y="522" font-size="20" font-weight="700" fill="#fff">Notas</text><text x="470" y="548" font-size="13" fill="#ffffffdd">Como la nevera</text>
+<rect x="664" y="440" width="196" height="128" rx="20" fill="#334155"/><text x="682" y="484" font-size="30">🛠️</text><text x="682" y="522" font-size="20" font-weight="700" fill="#fff">Administrar</text><text x="682" y="548" font-size="13" fill="#ffffffdd">Solo para ti</text></svg>

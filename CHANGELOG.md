@@ -4,6 +4,36 @@ Todos los cambios relevantes de CasaPanel Homelab se anotan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el versionado es [semántico](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-12-21
+
+### Añadido
+- **Cuentas por persona** con usuario, contraseña (PBKDF2-HMAC-SHA256),
+  foto de perfil y color de avatar. La primera cuenta es la administradora
+  y crea las demás; sustituye al PIN único.
+- **Sesiones persistentes de 180 días** con renovación deslizante en la
+  base de datos: actualizar el servidor o la app nunca pide la contraseña
+  otra vez.
+- **Formato red social familiar**: saludo con tu nombre y foto, «creado
+  por» con avatar en cada tarjeta y actividad de la familia en Inicio.
+- **Panel Administrar** (solo admin): personas, **secciones nuevas sin
+  código** (icono, color y plantilla: lista, notas, recordatorios o
+  contactos) que aparecen al instante para todos, ocultar/reordenar
+  secciones, comprobar actualizaciones y copia de seguridad.
+- **Endpoint de actualización de la app Android** (`/api/actualizacion`)
+  para que la APK se actualice sola desde tu servidor.
+- Guías de despliegue en Proxmox y de actualización con un comando
+  (`actualizar.sh`), y vistas previas nuevas en el README.
+
+### Cambiado
+- **El servidor está reescrito en Rust**: binario nativo único, rápido y
+  con poca memoria; misma API y misma base de datos SQLite (migración
+  automática). Dockerfile multi-etapa con imagen final mínima.
+- **Sin animaciones** y sin el rectángulo azul al pulsar: todo responde al
+  instante, con foco discreto solo para teclado.
+- Service worker con red primero: la web/PWA nunca se queda con una
+  versión vieja cacheada.
+
+
 ## [Sin publicar]
 
 ## [0.3.0] - 2026-12-21

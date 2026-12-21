@@ -28,3 +28,12 @@ htmlcov/
 
 # Iconos PNG generados (scripts/generar_iconos.py)
 app/static/icon-*.png
+
+# APK y clave de firma: nunca al repo
+dist/
+*.apk
+*.keystore
+*.jks
+
+# Rust
+target/
