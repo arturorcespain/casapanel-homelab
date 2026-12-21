@@ -23,8 +23,8 @@ htmlcov/
 .idea/
 .vscode/
 
-# Demo estática generada (scripts/generar_demo.py); la de docs/demo sí va al repo
-/demo/
+# La demo va al repo en demo/ y docs/demo/ para que GitHub Pages funcione
+# publique desde la raíz o desde /docs
 
 # Iconos PNG generados (scripts/generar_iconos.py)
 app/static/icon-*.png
