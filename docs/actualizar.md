@@ -40,13 +40,17 @@ socket de Docker, así que actívalo solo si te compensa.
 
 ## Publicar una versión nueva de la app Android
 
-1. Compila el APK nuevo **siempre con la misma clave de firma** (sin ella
-   Android no deja actualizar encima) y sube el `versionCode`.
-2. Deja en la carpeta de actualizaciones del volumen dos archivos:
+1. Sube `versionCode` y `versionName` en `android/AndroidManifest.xml`
+   (la 0.4.0 es el 400; la siguiente podría ser 401 / 0.4.1) y compila
+   con `./android/compilar.sh`, **siempre con la misma clave de firma**
+   (`dist/casapanel.keystore`; sin ella Android no deja actualizar
+   encima). El script deja `dist/CasaPanel.apk` y `dist/version.json`
+   ya preparados.
+2. Deja en la carpeta de actualizaciones del volumen esos dos archivos:
    `CasaPanel.apk` y `version.json`:
 
    ```json
-   {"versionCode": 5, "versionName": "0.4.1", "notas": "Qué cambia"}
+   {"versionCode": 401, "versionName": "0.4.1", "notas": "Qué cambia"}
    ```
 
    Desde el host, por ejemplo:

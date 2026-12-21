@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Casa con corazón, igual que el icono web (static/icon.svg). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:pathData="M96,256 L256,116 L416,256"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="34"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M140,226 L140,384 a14,14 0 0,0 14,14 L358,398 a14,14 0 0,0 14,-14 L372,226"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="34"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M256,356 C222,330 204,312 204,290 a28,28 0 0,1 52,-14 a28,28 0 0,1 52,14 C308,312 290,330 256,356 Z"
+        android:fillColor="#FFFFFF" />
+</vector>

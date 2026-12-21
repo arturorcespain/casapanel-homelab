@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pantalla de arranque sencilla: fondo claro e icono centrado. -->
+    <style name="TemaArranque" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/arranque</item>
+        <item name="android:statusBarColor">@color/fondo</item>
+        <item name="android:navigationBarColor">@color/fondo</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="TemaCasaPanel" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:statusBarColor">@color/fondo</item>
+        <item name="android:navigationBarColor">@color/fondo</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">@color/acento</item>
+    </style>
+</resources>

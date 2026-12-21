@@ -21,6 +21,12 @@ y el versionado es [semántico](https://semver.org/lang/es/).
   secciones, comprobar actualizaciones y copia de seguridad.
 - **Endpoint de actualización de la app Android** (`/api/actualizacion`)
   para que la APK se actualice sola desde tu servidor.
+- **App Android** (`android/`, APK de 59 KB firmado): icono y pantalla
+  completa sin barra de navegador, primera vez pide la dirección del
+  servidor, sesión recordada al actualizar, auto-actualización desde tu
+  servidor con aviso en lenguaje simple, foto de perfil con galería o
+  cámara, llamadas `tel:` y copia de seguridad a Descargas. Se compila
+  con `./android/compilar.sh` (JDK + SDK, sin Gradle ni librerías).
 - Guías de despliegue en Proxmox y de actualización con un comando
   (`actualizar.sh`), y vistas previas nuevas en el README.
 

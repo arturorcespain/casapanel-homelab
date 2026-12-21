@@ -37,3 +37,6 @@ dist/
 
 # Rust
 target/
+
+# Compilación Android
+android/build/

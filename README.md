@@ -85,7 +85,9 @@ queda atribuido a «Casa».
 - **Padres (Android):** instala la APK una vez, escribe la dirección de
   CasaPanel la primera vez y a partir de ahí abre directo con su icono.
   Cuando publiques una versión nueva, la app avisa y se actualiza encima
-  sin perder sesión ni dirección.
+  sin perder sesión ni dirección. El código de la app está en
+  [`android/`](android/README.md), con la guía de instalación paso a paso
+  y cómo compilar el APK (`./android/compilar.sh`).
 - **Tú (iPhone):** abre tu dirección en Safari → Compartir → **Añadir a
   pantalla de inicio**. Queda como una app y se actualiza sola.
 - **Ordenador/tablet:** la misma web, adaptada a cada pantalla.
@@ -112,6 +114,9 @@ CASAPANEL_SEED_DEMO=1 cargo run --release
 # Demo estática para enseñar a la familia (herramienta, no la app)
 python3 scripts/generar_demo.py
 python3 -m http.server -d demo 8000
+
+# App Android de tus padres (JDK 17 + SDK de Android, sin Gradle)
+./android/compilar.sh   # deja dist/CasaPanel.apk firmado
 ```
 
 La aplicación que corre es **solo el binario Rust** (`src/main.rs`) más la
@@ -123,6 +128,7 @@ Estructura:
 ```
 src/main.rs          # servidor Rust: API, cuentas, secciones, SQLite
 static/              # interfaz web (HTML/CSS/JS sin dependencias, PWA)
+android/             # app Android (APK) que se actualiza sola
 demo/ · docs/demo/   # demo estática publicada en GitHub Pages
 docs/                # despliegue en Proxmox, Zoraxy, actualizar, seguridad
 Dockerfile           # multi-etapa: compila Rust, imagen final mínima

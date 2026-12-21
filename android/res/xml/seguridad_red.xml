@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lo normal es entrar por https (tu dominio tras Zoraxy). Se permite http
+  solo para poder usar la dirección local de casa si algún día hace falta;
+  la app siempre propone https al escribir la dirección.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
