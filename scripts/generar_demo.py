@@ -7,8 +7,12 @@ relativas, para poder publicar la demo en cualquier hosting estático
 antes de instalarla en el servidor.
 
 Uso:
-    python3 scripts/generar_demo.py [carpeta-destino]   # por defecto: demo/
+    python3 scripts/generar_demo.py [carpeta-destino]
     python3 -m http.server -d demo 8000                 # para probarla
+
+Sin carpeta destino genera las dos copias que van al repositorio, demo/ y
+docs/demo/, para que GitHub Pages sirva la demo publique desde la raíz del
+repo o desde /docs.
 """
 from __future__ import annotations
 
@@ -27,8 +31,8 @@ def generar(destino: Path) -> Path:
     destino.mkdir(parents=True)
 
     for archivo in ESTATICOS.iterdir():
-        if archivo.name == "sw.js":
-            continue  # la demo no registra service worker
+        if archivo.name == "sw.js" or archivo.suffix == ".png":
+            continue  # la demo no registra service worker ni lleva PNG
         shutil.copy2(archivo, destino / archivo.name)
 
     # index.html: rutas relativas + flag de demo antes de app.js
@@ -63,7 +67,11 @@ def generar(destino: Path) -> Path:
 
 
 if __name__ == "__main__":
-    destino = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ / "demo"
-    generar(destino)
-    print(f"Demo generada en {destino}")
-    print(f"Pruébala con: python3 -m http.server -d {destino} 8000")
+    if len(sys.argv) > 1:
+        destinos = [Path(sys.argv[1])]
+    else:
+        destinos = [RAIZ / "demo", RAIZ / "docs" / "demo"]
+    for destino in destinos:
+        generar(destino)
+        print(f"Demo generada en {destino}")
+    print(f"Pruébala con: python3 -m http.server -d {destinos[0]} 8000")

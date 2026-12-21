@@ -5,7 +5,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 _MIGRATIONS: list[str] = [
     """
@@ -34,6 +34,7 @@ _MIGRATIONS: list[str] = [
         dias TEXT NOT NULL DEFAULT '0,1,2,3,4,5,6',
         activo INTEGER NOT NULL DEFAULT 1,
         nota TEXT NOT NULL DEFAULT '',
+        ultimo_hecho TEXT,
         creado_en TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE TABLE IF NOT EXISTS notes (
@@ -44,14 +45,12 @@ _MIGRATIONS: list[str] = [
         creado_en TEXT NOT NULL DEFAULT (datetime('now')),
         actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
     );
-    CREATE TABLE IF NOT EXISTS service_status (
-        nombre TEXT PRIMARY KEY,
-        url TEXT NOT NULL,
-        estado TEXT NOT NULL DEFAULT 'desconocido',
-        latencia_ms INTEGER,
-        codigo_http INTEGER,
-        error TEXT NOT NULL DEFAULT '',
-        ultimo_chequeo TEXT
+    CREATE TABLE IF NOT EXISTS contacts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nombre TEXT NOT NULL,
+        telefono TEXT NOT NULL,
+        nota TEXT NOT NULL DEFAULT '',
+        creado_en TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE TABLE IF NOT EXISTS schema_info (
         clave TEXT PRIMARY KEY,
@@ -72,13 +71,24 @@ class Database:
         self._conn = sqlite3.connect(str(self.path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
+        self._conn.execute("PRAGMA synchronous=NORMAL")
+        self._conn.execute("PRAGMA busy_timeout=5000")
         self._conn.execute("PRAGMA foreign_keys=ON")
         self.migrate()
 
     def migrate(self) -> None:
+        """Migraciones idempotentes: se pueden ejecutar en cada arranque.
+
+        v2 (0.3.0): contactos en BD, ``reminders.ultimo_hecho`` para marcar
+        «hecho hoy» y retirada de la tabla de estado de servicios.
+        """
         with self._lock:
             for script in _MIGRATIONS:
                 self._conn.executescript(script)
+            columnas = {r[1] for r in self._conn.execute("PRAGMA table_info(reminders)")}
+            if "ultimo_hecho" not in columnas:
+                self._conn.execute("ALTER TABLE reminders ADD COLUMN ultimo_hecho TEXT")
+            self._conn.execute("DROP TABLE IF EXISTS service_status")
             self._conn.execute(
                 "INSERT INTO schema_info(clave, valor) VALUES('version', ?) "
                 "ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor",
@@ -88,9 +98,37 @@ class Database:
 
     def execute(self, sql: str, params: tuple = ()) -> sqlite3.Cursor:
         with self._lock:
-            cursor = self._conn.execute(sql, params)
-            self._conn.commit()
+            try:
+                cursor = self._conn.execute(sql, params)
+            except Exception:
+                self._conn.rollback()
+                raise
+            if not getattr(self, "_en_transaccion", False):
+                self._conn.commit()
             return cursor
+
+    def transaction(self):
+        """Contexto de transacción: todo o nada (p. ej. importar una copia)."""
+        db = self
+
+        class _Transaccion:
+            def __enter__(self):
+                db._lock.acquire()
+                db._en_transaccion = True
+                return db
+
+            def __exit__(self, exc_type, exc, tb):
+                try:
+                    if exc_type is None:
+                        db._conn.commit()
+                    else:
+                        db._conn.rollback()
+                finally:
+                    db._en_transaccion = False
+                    db._lock.release()
+                return False
+
+        return _Transaccion()
 
     def query_all(self, sql: str, params: tuple = ()) -> list[dict]:
         with self._lock:
@@ -147,8 +185,8 @@ class Database:
             "INSERT INTO notes(titulo, contenido, fijada) VALUES(?,?,1)",
             (
                 "Bienvenidos a CasaPanel",
-                "Este panel reúne la compra, las tareas, los recordatorios y el estado "
-                "del servidor de casa. Activa el modo de letra grande con el botón "
+                "Este panel reúne la compra, las tareas, los recordatorios y las "
+                "notas de casa. Activa el modo de letra grande con el botón "
                 "«Letra grande» si te resulta más cómodo leerlo.",
             ),
         )

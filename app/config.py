@@ -11,17 +11,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-# Servicios de ejemplo con dominios placeholder (.example es un TLD reservado
-# para documentación, nunca resuelve a un servidor real).
-DEFAULT_SERVICES: list[dict[str, Any]] = [
-    {"nombre": "Nextcloud", "url": "https://nextcloud.tudominio.example", "icono": "☁️", "descripcion": "Archivos y fotos de la familia"},
-    {"nombre": "Immich", "url": "https://immich.tudominio.example", "icono": "🖼️", "descripcion": "Copia de seguridad de fotos del móvil"},
-    {"nombre": "AdGuard Home", "url": "https://adguard.tudominio.example", "icono": "🛡️", "descripcion": "Bloqueo de anuncios y DNS local"},
-    {"nombre": "Plex", "url": "https://plex.tudominio.example", "icono": "🎬", "descripcion": "Películas y series en casa"},
-    {"nombre": "Gitea", "url": "https://gitea.tudominio.example", "icono": "🧑‍💻", "descripcion": "Repositorios Git privados"},
-    {"nombre": "Zoraxy", "url": "https://zoraxy.tudominio.example", "icono": "🔀", "descripcion": "Proxy inverso y acceso seguro"},
-]
-
 DEFAULT_CONTACTS: list[dict[str, Any]] = [
     {"nombre": "Emergencias", "telefono": "112", "nota": "Número general de emergencias en España"},
     {"nombre": "Centro de salud (ejemplo)", "telefono": "900 000 000", "nota": "Sustituye por el teléfono real en tu config privada"},
@@ -51,12 +40,10 @@ class Config:
     port: int = 8080
     db_path: Path = Path("data/casapanel.db")
     pin: str | None = None
-    check_interval_seconds: int = 60
-    check_timeout_seconds: float = 5.0
-    slow_threshold_ms: int = 1500
     seed_demo: bool = False
     config_path: Path | None = None
-    services: list[dict[str, Any]] = field(default_factory=lambda: list(DEFAULT_SERVICES))
+    # Contactos iniciales: solo siembran la BD la primera vez; después se
+    # editan desde la página Familia y viven en la base de datos.
     contacts: list[dict[str, Any]] = field(default_factory=lambda: list(DEFAULT_CONTACTS))
     session_ttl_seconds: int = 7 * 24 * 3600
 
@@ -68,9 +55,6 @@ class Config:
             port=_env_int("CASAPANEL_PORT", 8080),
             db_path=Path(os.environ.get("CASAPANEL_DB", "data/casapanel.db")),
             pin=(os.environ.get("CASAPANEL_PIN") or "").strip() or None,
-            check_interval_seconds=max(10, _env_int("CASAPANEL_CHECK_INTERVAL", 60)),
-            check_timeout_seconds=max(0.5, float(os.environ.get("CASAPANEL_CHECK_TIMEOUT", "5") or 5)),
-            slow_threshold_ms=max(100, _env_int("CASAPANEL_SLOW_MS", 1500)),
             seed_demo=_env_bool("CASAPANEL_SEED_DEMO", False),
             config_path=Path(config_path_raw) if config_path_raw else None,
         )
@@ -79,23 +63,12 @@ class Config:
         return config
 
     def load_json_file(self, path: Path) -> None:
-        """Carga servicios/contactos desde un JSON privado (fuera de Git)."""
+        """Carga los contactos iniciales desde un JSON privado (fuera de Git)."""
         if not path.exists():
             return
         data = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(data.get("servicios"), list) and data["servicios"]:
-            self.services = [self._clean_service(s) for s in data["servicios"]]
         if isinstance(data.get("contactos"), list) and data["contactos"]:
             self.contacts = [self._clean_contact(c) for c in data["contactos"]]
-
-    @staticmethod
-    def _clean_service(raw: dict[str, Any]) -> dict[str, Any]:
-        return {
-            "nombre": str(raw.get("nombre", "Servicio")).strip()[:80],
-            "url": str(raw.get("url", "")).strip(),
-            "icono": str(raw.get("icono", "🔗")).strip()[:8] or "🔗",
-            "descripcion": str(raw.get("descripcion", "")).strip()[:200],
-        }
 
     @staticmethod
     def _clean_contact(raw: dict[str, Any]) -> dict[str, Any]:

@@ -6,6 +6,40 @@ y el versionado es [semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-21
+
+### Añadido
+- **Editar** productos, tareas, recordatorios, notas y contactos ya
+  creados, desde la propia lista.
+- **«Deshacer»** al borrar (también al vaciar los comprados): el aviso
+  inferior ofrece recuperar lo borrado durante unos segundos.
+- **Buscador** en la compra y en las notas, filtrando al escribir.
+- Tareas **vencidas** y **de hoy** destacadas en color, con aviso en el
+  Inicio de cuántas están vencidas.
+- Recordatorios con **«✓ Ya está hecho»**: al marcar el de hoy deja de
+  salir como próximo hasta mañana; se puede deshacer.
+- **Contactos editables desde Familia**, guardados en la base de datos
+  (los de `config.json` solo siembran la primera vez).
+- **Copia de seguridad desde Ayuda**: descargar todos los datos en JSON
+  y restaurarlos con confirmación; la importación se valida entera y se
+  aplica en una transacción (o entra completa o no entra nada).
+
+### Cambiado
+- **Fuera el estado del servidor**: se retira la página Sistema y la API
+  de servicios/sistema con sus módulos; para eso ya está Homarr. La ruta
+  antigua `#/sistema` lleva al Inicio y la migración borra la tabla de
+  estado de servicios de bases de datos anteriores.
+- Backend más sólido: validación estricta de tipos/longitudes/fechas/
+  horas/días con errores 400 claros en español, campos desconocidos
+  rechazados, límite de cuerpo (413), métodos no permitidos (405 con
+  `Allow`), cabeceras de seguridad (CSP, `X-Frame-Options`, …),
+  `Cache-Control: no-store` en la API, cookie `Secure` tras HTTPS,
+  SQLite con WAL + `busy_timeout` y migraciones idempotentes.
+- Interfaz sin solapes: auditoría responsive (móvil/tablet/ordenador)
+  con barra inferior y toasts sin tapar contenido, formularios que
+  envuelven sin desbordar, textos largos que parten, botones táctiles
+  de 48 px y modo accesible que no rompe la disposición.
+
 ## [0.2.0] - 2026-12-21
 
 ### Añadido

@@ -30,35 +30,15 @@ Red local ─────────▶ CasaPanel :8080 (opcional, solo LAN)
 4. **HTTPS**: activa el certificado Let's Encrypt para ese host en Zoraxy y
    fuerza la redirección de HTTP a HTTPS.
 5. **Geo-bloqueo**: mantén la limitación por país que ya uses para el resto de
-   servicios. Ten en cuenta que el geo-bloqueo también afecta a los chequeos
-   del monitor si monitorizas URLs públicas desde una IP que Zoraxy bloquee.
+   servicios. CasaPanel no hace peticiones salientes, así que el geo-bloqueo
+   no le afecta en nada: solo corta a quien intenta entrar desde fuera.
 6. **No abras el 8080 en el router.** Si quieres acceso directo en casa,
    deja el puerto publicado solo en la LAN; desde fuera se entra por Zoraxy.
-
-## Monitorización y geo-bloqueo (importante)
-
-CasaPanel comprueba los servicios haciendo peticiones HTTP. Si apuntas el
-monitor a las URLs públicas (`https://gitea.tudominio.example`) y Zoraxy
-responde `403` por geo-bloqueo o pide autenticación, el panel marcará esos
-servicios como 🔴 aunque funcionen perfectamente para ti.
-
-Soluciones, de mejor a peor:
-
-1. **URLs internas**: en tu `config.json` privado pon las direcciones de la
-   red local o de Docker (p. ej. `http://nextcloud:80` o
-   `http://192.168.1.10:8081`). El chequeo no pasa por Zoraxy y refleja si el
-   servicio vive de verdad. El enlace «Abrir servicio» apuntará a la URL
-   interna, útil en casa pero no desde fuera.
-2. **Permitir la IP del panel en Zoraxy**: si tu versión lo permite, exime la
-   IP interna desde la que chequea CasaPanel del geo-bloqueo/auth para esos
-   hosts.
-3. **Aceptar el 403 como «vivo»**: no implementado a propósito; un 403 también
-   puede ser un problema real de configuración.
 
 ## Comprobación final
 
 - Desde fuera de casa (datos móviles): `https://panel.tudominio.example`
-  pide el PIN y muestra los servicios en verde.
+  pide el PIN y muestra el panel familiar.
 - Desde un país no permitido (o una VPN extranjera): Zoraxy corta antes de
   llegar al panel.
 - `http://<tu-ip-pública>:8080` no responde: el puerto no está abierto.

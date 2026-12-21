@@ -43,7 +43,6 @@ class ServidorDePrueba(unittest.TestCase):
             host="127.0.0.1", port=0,
             db_path=Path(self.tmp.name) / "test.db",
             pin=self.pin, seed_demo=False,
-            services=[{"nombre": "Local", "url": "http://127.0.0.1:9/", "icono": "🧪", "descripcion": ""}],
         )
         self.server, self.app = create_server(config)
         self.port = self.server.server_address[1]
@@ -80,7 +79,7 @@ class TestApiSinPin(ServidorDePrueba):
         estado, datos = self.cliente.peticion("DELETE", "/api/shopping/comprados")
         self.assertEqual(datos["borrados"], 1)
 
-    def test_tareas_recordatorios_notas_y_sistema(self):
+    def test_tareas_recordatorios_y_notas(self):
         self.assertEqual(self.cliente.peticion("POST", "/api/tasks", {"titulo": "Barrer"})[0], 201)
         self.assertEqual(
             self.cliente.peticion("POST", "/api/reminders",
@@ -89,11 +88,9 @@ class TestApiSinPin(ServidorDePrueba):
         estado, datos = self.cliente.peticion("GET", "/api/reminders/upcoming")
         self.assertEqual(estado, 200)
         self.assertIn("proximos", datos)
-        estado, datos = self.cliente.peticion("GET", "/api/system")
-        self.assertEqual(estado, 200)
-        self.assertIn("memoria", datos["sistema"])
-        estado, datos = self.cliente.peticion("GET", "/api/services")
-        self.assertEqual(datos["servicios"][0]["nombre"], "Local")
+        # Lo del estado del servidor ya no existe (0.3.0).
+        self.assertEqual(self.cliente.peticion("GET", "/api/system")[0], 404)
+        self.assertEqual(self.cliente.peticion("GET", "/api/services")[0], 404)
 
     def test_errores(self):
         self.assertEqual(self.cliente.peticion("POST", "/api/shopping", {"nombre": ""})[0], 400)

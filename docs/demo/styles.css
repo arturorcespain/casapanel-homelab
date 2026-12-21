@@ -1,4 +1,4 @@
-/* CasaPanel Homelab 0.2.0 — diseño visual por aplicaciones.
+/* CasaPanel Homelab 0.3.0 — diseño visual por aplicaciones.
    Sin dependencias: CSS moderno con variables, temas claro/oscuro,
    modo accesible y tres disposiciones (móvil / tablet / ordenador). */
 
@@ -60,7 +60,15 @@ html.accesible[data-tema="oscuro"] {
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
+body { overflow-x: clip; }
+img, svg { max-width: 100%; }
+.sr-solo {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.texto-mal { color: var(--mal); }
+.texto-suave { color: var(--texto-suave); }
 body {
   margin: 0;
   font-family: var(--fuente);
@@ -143,7 +151,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: var(--nav-fondo); border-bottom: 1px solid var(--borde);
   backdrop-filter: blur(12px);
 }
-.barra-espacio { flex: 1; }
+.barra-espacio { flex: 1; min-width: 0; }
+.barra-superior .btn-icono { flex: 0 0 auto; }
+.marca-movil { min-width: 0; }
+.marca-movil strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .marca-movil { display: none; }
 .marca-movil .marca-icono { width: 42px; height: 42px; flex-basis: 42px; border-radius: 13px; }
 .btn-icono {
@@ -179,9 +190,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn.enorme { min-height: 64px; font-size: 1.15rem; padding: .8rem 1.6rem; }
 .btn.ancho { width: 100%; }
 html.accesible .btn, html.accesible .btn-icono { min-height: 64px; border-width: 2px; }
+html.accesible .btn-borrar, html.accesible .btn-icono-fila { min-width: 56px; min-height: 56px; }
+html.accesible .form-fila .campo { flex-basis: 220px; }
 
 input, select, textarea {
-  min-height: 52px; padding: .7rem .95rem; width: 100%;
+  min-height: 52px; padding: .7rem .95rem; width: 100%; min-width: 0; max-width: 100%;
   border: 1.5px solid var(--borde); border-radius: var(--radio-s);
   background: var(--superficie); color: var(--texto);
 }
@@ -193,13 +206,31 @@ label { font-weight: 650; display: block; margin-bottom: .35rem; }
   padding: 1.1rem; margin-bottom: 1.25rem;
 }
 .form-fila { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; }
-.form-fila .campo { flex: 1 1 160px; }
+.form-fila .campo { flex: 1 1 160px; min-width: 0; }
+.form-fila > .btn { flex: 0 1 auto; }
+.campo { min-width: 0; }
 .form-fila .campo.pequeno { flex: 0 1 150px; }
 .dias { border: 1.5px solid var(--borde); border-radius: var(--radio-s); padding: .5rem .8rem; display: flex; gap: .55rem; flex-wrap: wrap; }
 .dias legend { font-weight: 650; padding: 0 .3rem; }
-.dias label { display: inline-flex; align-items: center; gap: .3rem; margin: 0; min-height: 40px; cursor: pointer; }
+.dias label { display: inline-flex; align-items: center; gap: .3rem; margin: 0; min-height: 44px; padding: 0 .35rem; cursor: pointer; }
 .dias input { width: 22px; height: 22px; min-height: 22px; accent-color: var(--primario); }
 .error { color: var(--mal); font-weight: 650; min-height: 1.4em; }
+.casilla-linea {
+  display: inline-flex; gap: .5rem; align-items: center; flex-wrap: wrap;
+  margin: .8rem 1rem .8rem 0; min-height: 48px; cursor: pointer; font-weight: 650;
+}
+.casilla-linea input { width: 24px; height: 24px; min-height: 24px; accent-color: #a855f7; flex: 0 0 auto; }
+.form-tarjeta.editar { margin-bottom: .65rem; border: 2px solid var(--primario); }
+.buscador {
+  display: flex; gap: .6rem; align-items: center; margin-bottom: 1.1rem;
+  background: var(--superficie); border: 1px solid var(--borde);
+  border-radius: 999px; padding: .35rem .35rem .35rem 1rem; box-shadow: var(--sombra);
+}
+.buscador-icono { display: grid; place-items: center; color: var(--texto-suave); flex: 0 0 auto; }
+.buscador-icono svg { width: 22px; height: 22px; }
+.buscador input { border: none; background: transparent; min-height: 48px; padding: .4rem .2rem; flex: 1; }
+.buscador input:focus-visible { outline-offset: -3px; }
+.buscador .btn { flex: 0 0 auto; }
 
 /* ---------- Cabecera de cada aplicación ---------- */
 .hero {
@@ -214,14 +245,15 @@ label { font-weight: 650; display: block; margin-bottom: .35rem; }
 }
 .hero::before { width: 280px; height: 280px; right: -70px; top: -120px; }
 .hero::after { width: 170px; height: 170px; right: 110px; bottom: -110px; }
-.hero-contenido { position: relative; z-index: 1; display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; }
+.hero-contenido { position: relative; z-index: 1; display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; min-width: 0; }
+.hero-contenido > div { flex: 1 1 220px; min-width: 0; }
 .hero-icono {
   width: 84px; height: 84px; flex: 0 0 84px; display: grid; place-items: center;
   border-radius: 26px; background: rgba(255, 255, 255, .2);
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45);
 }
 .hero-icono svg { width: 46px; height: 46px; }
-.hero h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 2.7rem); letter-spacing: -.03em; line-height: 1.1; }
+.hero h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 2.7rem); letter-spacing: -.03em; line-height: 1.1; overflow-wrap: anywhere; }
 .hero p { margin: .45rem 0 0; font-size: 1.08rem; max-width: 34em; opacity: .96; }
 .hero .btn { background: #fff; color: #172033; border-color: transparent; margin-left: auto; }
 .volver {
@@ -238,6 +270,7 @@ label { font-weight: 650; display: block; margin-bottom: .35rem; }
 .chips { display: flex; gap: .6rem; flex-wrap: wrap; margin: 1.1rem 0 1.5rem; }
 .chip {
   display: inline-flex; align-items: center; gap: .5rem; min-height: 48px;
+  max-width: 100%; flex-wrap: wrap; overflow-wrap: anywhere;
   padding: .5rem 1rem; border-radius: 999px; text-decoration: none;
   background: var(--superficie); border: 1px solid var(--borde);
   color: var(--texto); font-weight: 650; box-shadow: var(--sombra);
@@ -266,7 +299,7 @@ label { font-weight: 650; display: block; margin-bottom: .35rem; }
   margin-bottom: .9rem; position: relative; z-index: 1;
 }
 .tarjeta-app .app-icono svg { width: 33px; height: 33px; }
-.tarjeta-app h2 { margin: 0; font-size: 1.35rem; letter-spacing: -.02em; position: relative; z-index: 1; }
+.tarjeta-app h2 { margin: 0; font-size: 1.35rem; letter-spacing: -.02em; position: relative; z-index: 1; padding-right: 2.6rem; overflow-wrap: anywhere; }
 .tarjeta-app p { margin: .3rem 0 0; opacity: .95; position: relative; z-index: 1; }
 .app-badge {
   position: absolute; top: 1rem; right: 1rem; z-index: 2;
@@ -322,12 +355,24 @@ html.accesible .casilla { width: 64px; height: 64px; flex-basis: 64px; border-co
   display: inline-flex; align-items: center; min-height: 30px; padding: .1rem .65rem;
   border-radius: 999px; background: var(--fondo-suave); font-weight: 650; font-size: .88rem;
 }
-.btn-borrar {
+.btn-borrar, .btn-icono-fila {
   min-width: 48px; min-height: 48px; border: none; border-radius: 14px; cursor: pointer;
   background: transparent; color: var(--texto-suave); display: grid; place-items: center;
+  flex: 0 0 auto;
 }
 .btn-borrar:hover { background: var(--fondo-suave); color: var(--mal); }
-.btn-borrar svg { width: 22px; height: 22px; }
+.btn-icono-fila:hover { background: var(--fondo-suave); color: var(--texto); }
+.btn-borrar svg, .btn-icono-fila svg { width: 22px; height: 22px; }
+.fila-acciones {
+  display: inline-flex; align-items: center; gap: .35rem; flex-wrap: wrap;
+  margin-left: auto; justify-content: flex-end;
+}
+.etiqueta.vencida { background: #fee2e2; color: #991b1b; }
+.etiqueta.hoy { background: #fef3c7; color: #92400e; }
+.etiqueta.hecha { background: #dcfce7; color: #166534; }
+html[data-tema="oscuro"] .etiqueta.vencida { background: #450a0a; color: #fca5a5; }
+html[data-tema="oscuro"] .etiqueta.hoy { background: #451a03; color: #fcd34d; }
+html[data-tema="oscuro"] .etiqueta.hecha { background: #052e16; color: #86efac; }
 .barra-acciones { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
 
 /* Recordatorios: pensados para padres, letra muy grande */
@@ -337,7 +382,8 @@ html.accesible .casilla { width: 64px; height: 64px; flex-basis: 64px; border-co
   display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap;
 }
 .proximo-destacado .hora-grande { font-size: clamp(2.6rem, 9vw, 4rem); font-weight: 850; line-height: 1; font-variant-numeric: tabular-nums; }
-.proximo-destacado h2 { margin: 0; font-size: clamp(1.4rem, 5vw, 2rem); }
+.proximo-destacado > div { flex: 1 1 240px; min-width: 0; }
+.proximo-destacado h2 { margin: 0; font-size: clamp(1.4rem, 5vw, 2rem); overflow-wrap: anywhere; }
 .proximo-destacado p { margin: .25rem 0 0; font-size: 1.1rem; opacity: .95; }
 .linea-tiempo { position: relative; margin: 0 0 1.5rem; padding-left: 1.6rem; }
 .linea-tiempo::before {
@@ -355,10 +401,14 @@ html.accesible .casilla { width: 64px; height: 64px; flex-basis: 64px; border-co
 }
 .momento .hora { font-size: 2rem; font-weight: 850; font-variant-numeric: tabular-nums; color: #e11d48; }
 html[data-tema="oscuro"] .momento .hora { color: #fda4af; }
-.momento h3 { margin: 0; font-size: 1.3rem; }
+.momento-tarjeta > div { flex: 1 1 200px; min-width: 0; }
+.momento h3 { margin: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
 .momento p { margin: .15rem 0 0; color: var(--texto-suave); font-size: 1.05rem; }
 .recordatorio-fila .fila-titulo { font-size: 1.25rem; }
-.recordatorio-fila .hora { font-size: 1.5rem; font-weight: 850; font-variant-numeric: tabular-nums; min-width: 4.6em; }
+.recordatorio-fila { flex-wrap: wrap; }
+.recordatorio-fila .hora { font-size: 1.5rem; font-weight: 850; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.recordatorio-fila .fila-texto { flex: 1 1 200px; }
+.btn-hecho-grande { background: #fff; color: #9d174d; border-color: transparent; margin-top: .8rem; }
 
 /* Notas adhesivas */
 .rejilla-notas { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
@@ -377,35 +427,11 @@ html.accesible .nota { transform: none; }
 .nota.verde { background: linear-gradient(160deg, #bbf7d0, #86efac); color: #052e16; }
 .nota.azul { background: linear-gradient(160deg, #bfdbfe, #93c5fd); color: #172554; }
 .nota.lila { background: linear-gradient(160deg, #ddd6fe, #c4b5fd); color: #2e1065; }
-.nota h2 { margin: 0 0 .5rem; font-size: 1.25rem; }
+.nota h2 { margin: 0 0 .5rem; font-size: 1.25rem; overflow-wrap: anywhere; }
 .nota p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; flex: 1; }
-.nota .btn-borrar { align-self: flex-end; color: inherit; opacity: .75; }
+.nota-acciones { align-self: flex-end; margin-top: .6rem; }
+.nota .btn-borrar, .nota .btn-icono-fila { color: inherit; opacity: .8; }
 .nota .btn-borrar:hover { background: rgba(255, 255, 255, .45); color: var(--mal); }
-
-/* Sistema: medidores */
-.rejilla-medidores { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
-.medidor { text-align: center; }
-.anillo {
-  --p: 0; width: 150px; height: 150px; margin: .4rem auto .8rem; border-radius: 50%;
-  display: grid; place-items: center;
-  background: conic-gradient(var(--color, var(--primario)) calc(var(--p) * 1%), var(--fondo-suave) 0);
-  transition: --p 1s ease;
-}
-.anillo-centro {
-  width: 116px; height: 116px; border-radius: 50%; background: var(--superficie);
-  display: grid; place-content: center; gap: 0;
-}
-.anillo-centro strong { font-size: 1.9rem; line-height: 1; font-variant-numeric: tabular-nums; }
-.anillo-centro small { color: var(--texto-suave); font-weight: 650; }
-.medidor h2 { margin: .2rem 0; font-size: 1.15rem; }
-.medidor p { margin: 0; color: var(--texto-suave); }
-.barra { height: 16px; border-radius: 999px; background: var(--fondo-suave); overflow: hidden; margin-top: .8rem; }
-.barra > span {
-  display: block; height: 100%; border-radius: 999px; width: 0;
-  background: var(--grad, var(--primario)); animation: crecer 1s ease forwards;
-}
-@keyframes crecer { from { width: 0; } }
-.dato-grande { font-size: clamp(1.8rem, 6vw, 2.5rem); font-weight: 850; line-height: 1.1; font-variant-numeric: tabular-nums; }
 
 /* Familia: llamadas enormes */
 .contacto { text-align: center; display: flex; flex-direction: column; gap: .5rem; }
@@ -415,7 +441,9 @@ html.accesible .nota { transform: none; }
 }
 .contacto-avatar svg { width: 38px; height: 38px; }
 .contacto h2 { margin: 0; font-size: 1.4rem; }
-.contacto .telefono { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: 0; }
+.contacto h2, .contacto .nota-contacto { overflow-wrap: anywhere; }
+.contacto .telefono { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: 0; overflow-wrap: anywhere; }
+.contacto-acciones { margin: .2rem auto 0; }
 .contacto .nota-contacto { color: var(--texto-suave); margin: 0; flex: 1; }
 .btn-llamar {
   min-height: 68px; border-radius: 999px; font-size: 1.2rem; font-weight: 800;
@@ -442,7 +470,8 @@ html.accesible .ayuda { font-size: 1.3rem; }
 .ayuda-app:hover { box-shadow: var(--sombra-hover); }
 .ayuda-app .nav-icono { width: 58px; height: 58px; flex-basis: 58px; border-radius: 18px; }
 .ayuda-app .nav-icono svg { width: 30px; height: 30px; }
-.ayuda-app h2 { margin: 0; font-size: 1.3rem; }
+.ayuda-app > span:last-child { min-width: 0; }
+.ayuda-app h2 { margin: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
 .ayuda-app p { margin: .15rem 0 0; color: var(--texto-suave); }
 
 /* Login */
@@ -474,16 +503,25 @@ html.accesible .ayuda { font-size: 1.3rem; }
   width: min(92vw, 430px); pointer-events: none;
 }
 .toast {
-  background: #172033; color: #fff; border-radius: 16px; padding: .95rem 1.15rem;
-  font-weight: 700; box-shadow: var(--sombra-hover); text-align: center;
-  animation: toast-entra .3s ease;
+  background: #172033; color: #fff; border-radius: 16px; padding: .7rem .7rem .7rem 1.15rem;
+  font-weight: 700; box-shadow: var(--sombra-hover);
+  display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;
+  pointer-events: auto; animation: toast-entra .3s ease;
 }
+.toast span { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.toast-deshacer {
+  min-height: 48px; padding: .5rem 1.1rem; border-radius: 999px; cursor: pointer;
+  border: 2px solid #fbbf24; background: transparent; color: #fbbf24;
+  font: inherit; font-weight: 800; flex: 0 0 auto;
+}
+.toast-deshacer:hover { background: rgba(251, 191, 36, .15); }
 .toast.salida { opacity: 0; transform: translateY(8px); transition: all .3s ease; }
 @keyframes toast-entra { from { opacity: 0; transform: translateY(14px) scale(.97); } }
 .hoja { position: fixed; inset: 0; z-index: 80; }
 .hoja-fondo { position: absolute; inset: 0; border: none; background: rgba(10, 15, 30, .55); cursor: pointer; }
 .hoja-panel {
   position: absolute; left: 0; right: 0; bottom: 0; max-height: 86dvh; overflow-y: auto;
+  width: min(100%, 560px); margin: 0 auto;
   background: var(--superficie); border-radius: 28px 28px 0 0; padding: 1rem 1.2rem calc(1.4rem + env(safe-area-inset-bottom));
   animation: hoja-sube .3s ease;
 }
@@ -522,8 +560,11 @@ html.accesible .ayuda { font-size: 1.3rem; }
   .lateral { display: none; }
   .marca-movil { display: flex; }
   .btn-etiqueta { display: none; }
-  .vista { padding-bottom: 7.5rem; }
-  .pie { padding-bottom: 7rem; }
+  .vista { padding-bottom: calc(7.5rem + env(safe-area-inset-bottom)); }
+  .pie { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+  .login { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+  .form-fila > .btn { flex: 1 1 100%; }
+  .fila { gap: .6rem; padding: .8rem; }
   .nav-movil {
     display: grid; grid-template-columns: repeat(6, 1fr);
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
@@ -536,6 +577,7 @@ html.accesible .ayuda { font-size: 1.3rem; }
     min-height: 62px; border: none; background: transparent; cursor: pointer;
     color: var(--texto-suave); text-decoration: none; font-size: .78rem; font-weight: 700;
     border-radius: 16px; position: relative; padding: .3rem .1rem;
+    min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   }
   html.accesible .nav-movil-item { font-size: .9rem; min-height: 76px; }
   .nav-movil-item .nav-icono { width: 42px; height: 42px; flex-basis: 42px; border-radius: 14px; opacity: .55; }
@@ -552,6 +594,14 @@ html.accesible .ayuda { font-size: 1.3rem; }
   .toasts { bottom: calc(6.2rem + env(safe-area-inset-bottom)); }
   .recordatorio-fila { flex-wrap: wrap; }
   .momento .hora { font-size: 1.7rem; }
+}
+@media (max-width: 480px) {
+  /* En pantallas estrechas la marca se queda en el icono: los botones de
+     arriba (letra grande, tema, actualizar) nunca se salen. */
+  .marca-movil strong { display: none; }
+  .barra-superior { gap: .35rem; padding-left: .7rem; padding-right: .7rem; }
+  .hero-icono { width: 56px; height: 56px; flex-basis: 56px; border-radius: 18px; }
+  .casilla { width: 48px; height: 48px; flex-basis: 48px; }
 }
 @media (max-width: 380px) {
   .rejilla-apps { grid-template-columns: 1fr 1fr; }

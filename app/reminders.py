@@ -49,6 +49,8 @@ def upcoming(
         dias = reminder.get("dias") or list(range(7))
         hora, minuto = _parse_hora(reminder["hora"])
         for offset in range(0, horizon_days + 1):
+            if offset == 0 and reminder.get("ultimo_hecho") == now.date().isoformat():
+                continue  # ya está hecho hoy: lo siguiente es mañana
             candidato = (now + timedelta(days=offset)).replace(
                 hour=hora, minute=minuto, second=0, microsecond=0
             )

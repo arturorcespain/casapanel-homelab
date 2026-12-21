@@ -11,9 +11,6 @@ services:
       - "${CASAPANEL_PUERTO_HOST:-8080}:8080"
     environment:
       CASAPANEL_PIN: "${CASAPANEL_PIN:-}"
-      CASAPANEL_CHECK_INTERVAL: "${CASAPANEL_CHECK_INTERVAL:-60}"
-      CASAPANEL_CHECK_TIMEOUT: "${CASAPANEL_CHECK_TIMEOUT:-5}"
-      CASAPANEL_SLOW_MS: "${CASAPANEL_SLOW_MS:-1500}"
       CASAPANEL_SEED_DEMO: "${CASAPANEL_SEED_DEMO:-1}"
       # Si montas tu config privada, descomenta también el volumen de abajo:
       # CASAPANEL_CONFIG: /config/config.json

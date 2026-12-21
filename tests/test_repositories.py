@@ -25,7 +25,7 @@ class TestRepositories(unittest.TestCase):
         self.assertFalse(leche["comprado"])
         marcado = repo.toggle(leche["id"])
         self.assertTrue(marcado["comprado"])
-        self.assertEqual(repo.delete_bought(), 1)
+        self.assertEqual(len(repo.delete_bought()), 1)
         self.assertEqual([i["nombre"] for i in repo.list()], ["Pan"])
 
     def test_compra_nombre_obligatorio(self):

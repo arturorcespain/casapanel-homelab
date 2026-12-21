@@ -6,7 +6,7 @@
 
 Sin dependencias externas: **solo Python 3.11+ (biblioteca estándar) + SQLite + HTML/CSS/JS vanilla**. Se instala en un minuto con Docker o directamente con Python, y su código es lo bastante pequeño como para leerlo entero y entender qué hace.
 
-> 🔒 **Privacidad por diseño:** este repositorio no contiene dominios reales, IPs, PINes ni datos familiares. Todos los ejemplos usan placeholders como `nextcloud.tudominio.example`. Tu configuración real vive en un `.env` / `config.json` local que está en `.gitignore`.
+> 🔒 **Privacidad por diseño:** este repositorio no contiene dominios reales, IPs, PINes ni datos familiares. Todos los ejemplos usan placeholders como `panel.tudominio.example`. Tu configuración real vive en un `.env` / `config.json` local que está en `.gitignore`.
 
 ---
 
@@ -25,7 +25,7 @@ Sin dependencias externas: **solo Python 3.11+ (biblioteca estándar) + SQLite +
 
 <p align="center"><em>La compra en tablet: raíl lateral de aplicaciones y productos agrupados por categoría con casillas táctiles grandes.</em></p>
 
-> 🧪 **[Demo en vivo](https://arturorcespain.github.io/casapanel-homelab/docs/demo/)** — pruébala sin instalar nada, con datos de ejemplo. También puedes abrir tu panel con `?demo=1` o generar la [demo estática](#-modo-demo-enseñarla-sin-instalar) y compartirla con la familia.
+> 🧪 **[Demo en vivo](https://arturorcespain.github.io/casapanel-homelab/demo/)** — pruébala sin instalar nada, con datos de ejemplo. También puedes abrir tu panel con `?demo=1` o generar la [demo estática](#-modo-demo-enseñarla-sin-instalar) y compartirla con la familia.
 
 ---
 
@@ -44,29 +44,29 @@ Sin dependencias externas: **solo Python 3.11+ (biblioteca estándar) + SQLite +
 | ⏰ Recordatorios | `#/recordatorios` | Padres: pastillas, citas y llamadas con letra enorme |
 | 📝 Notas | `#/notas` | Familia: notas como las de la nevera |
 | 👨‍👩‍👧 Familia | `#/familia` | Padres: teléfonos importantes, llamar con un toque |
-| 📊 Sistema | `#/sistema` | Quien lleva el servidor: CPU, memoria, disco y temperatura |
 | ❓ Ayuda | `#/ayuda` | Padres: todo explicado fácil, paso a paso y sin tecnicismos |
 
-### 📊 Sistema (página secundaria)
-- CPU %, carga media, memoria, disco (usado/libre), tiempo encendido (uptime) y temperatura si el hardware la expone (típico en Raspberry Pi y mini-PC).
-- Se lee de `/proc` y `/sys` en Linux; en otros sistemas los campos no disponibles se muestran como «—» sin romper nada.
-- Es una página informativa y secundaria: para los servicios del servidor, tu panel de Homarr.
-
 ### 🛒 Lista de la compra compartida
-- Añadir productos con cantidad y categoría, marcar como comprado, borrar uno a uno o **borrar todos los comprados** de golpe.
+- Añadir productos con cantidad y categoría, marcar como comprado, **editarlos**, borrar uno a uno o **borrar todos los comprados** de golpe.
+- **Buscador** en la lista y **«Deshacer»** tras borrar, por si se toca sin querer.
 - Ideal para que quien vaya al súper vea la misma lista que el resto de la familia.
 
 ### ✅ Tareas de casa
-- Añadir tareas con responsable opcional y fecha opcional, completarlas y borrarlas.
+- Añadir y **editar** tareas con responsable opcional y fecha opcional, completarlas y borrarlas (también con «Deshacer»).
+- Las tareas **vencidas** y las **de hoy** se destacan en color, y el Inicio avisa de cuántas están vencidas.
 
 ### ⏰ Recordatorios familiares
-- Título, hora, días de la semana y activo/pausado. Pensados para medicación, citas o la llamada del domingo.
+- Título, hora, días de la semana y activo/pausado, todo **editable**. Pensados para medicación, citas o la llamada del domingo.
+- Botón **«✓ Ya está hecho»**: al marcarlo, deja de salir como próximo de hoy y pasa a mañana. Se puede deshacer.
 - La pantalla principal muestra los **próximos recordatorios de hoy y mañana** ordenados por hora.
 - Los datos de ejemplo son genéricos; edítalos o bórralos y pon los de tu familia solo en tu instalación privada.
 
 ### 📝 Notas y ☎️ contactos de emergencia
-- Notas de familia con título y contenido (las fijadas salen primero).
-- Contactos de emergencia configurables con enlace `tel:` para llamar con un toque desde el móvil.
+- Notas de familia con título y contenido (las fijadas salen primero), **editables y con buscador**.
+- Contactos **editables desde la propia página Familia** (se guardan en la base de datos), con botón enorme de llamada `tel:` para llamar con un toque desde el móvil.
+
+### 💾 Copia de seguridad desde el panel
+- En **Ayuda** puedes **descargar una copia** de todo (compra, tareas, recordatorios, notas y contactos) en un archivo JSON y **restaurarla** cuando quieras, con confirmación previa. La importación valida la copia entera antes de tocar nada: o entra completa o no entra.
 
 ### 🔎 Modo accesible y temas
 - Botón **«Aa Letra grande»**: aumenta el tamaño de letra, el contraste y el tamaño de los botones en todas las páginas. Se guarda en el navegador de cada persona.
@@ -112,11 +112,11 @@ Para enseñar CasaPanel a la familia antes de montarla en el servidor:
 - **Sin servidor, como archivos estáticos**: genera una carpeta demo lista para publicar en cualquier hosting estático o compartir tal cual:
 
   ```bash
-  python3 scripts/generar_demo.py          # crea demo/ con el modo demo activado
+  python3 scripts/generar_demo.py          # crea demo/ y docs/demo/ con el modo demo activado
   python3 -m http.server -d demo 8000      # pruébala en http://localhost:8000
   ```
 
-  En este repositorio la demo ya viene generada en `docs/demo/`: activa **GitHub Pages** (Settings → Pages → rama `main`, carpeta `/docs`) y quedará publicada para abrirla desde cualquier móvil sin instalar nada.
+  En este repositorio la demo ya viene generada en `demo/` y `docs/demo/` (la misma en las dos carpetas): con **GitHub Pages** activado (Settings → Pages → rama `main`, carpeta raíz o `/docs`) queda publicada para abrirla desde cualquier móvil sin instalar nada.
 
 La carpeta `demo/` es autónoma (HTML/CSS/JS e iconos, rutas relativas): súbela donde quieras y manda el enlace a la familia para que la prueben en su móvil. Los datos de ejemplo viven solo en memoria; al recargar, vuelven a empezar.
 
@@ -131,8 +131,6 @@ Navegador (SPA HTML/CSS/JS vanilla, rutas #/compra, #/recordatorios…)
         ▼
 app/server.py ── http.server.ThreadingHTTPServer (solo stdlib)
    ├── app/auth.py            PIN + sesiones cookie HttpOnly
-   ├── app/monitor.py         chequeos HTTP opcionales, sin interfaz (eso es Homarr)
-   ├── app/system_metrics.py  CPU/memoria/disco/uptime/temperatura (/proc, /sys)
    ├── app/reminders.py       cálculo de próximos recordatorios
    ├── app/repositories.py    CRUD con validación
    ├── app/db.py              SQLite + migraciones + datos de ejemplo
@@ -147,7 +145,8 @@ Decisiones de diseño:
 - **Cero dependencias**: nada que instalar ni que se rompa con una actualización; auditar el código es viable.
 - **SQLite**: un archivo, transacciones, WAL; perfecto para una familia y para hacer backup copiando un fichero.
 - **Sin build de frontend**: archivos estáticos servidos tal cual (SPA + manifest + service worker + iconos).
-- **Configuración fuera del código**: contactos reales van en un JSON privado; el repo solo trae ejemplos `.example`.
+- **Configuración fuera del código**: los contactos se editan en la propia app y viven en la BD; el repo solo trae ejemplos.
+- **Validación estricta**: tipos, longitudes, fechas, horas y días se comprueban en el servidor con errores claros en español; cuerpo limitado, métodos no permitidos con 405 y cabeceras de seguridad en cada respuesta.
 
 ---
 
@@ -165,7 +164,7 @@ nano .env        # pon un PIN familiar en CASAPANEL_PIN, ajusta el puerto…
 
 # 2. (Opcional) Tus contactos reales
 cp config.example.json config.json
-nano config.json # cambia los .example por tus subdominios reales
+nano config.json # contactos iniciales de tu familia (luego se editan en la app)
 # y descomenta en docker-compose.yml las dos líneas de CASAPANEL_CONFIG / volumen
 
 # 3. Arranca
@@ -235,31 +234,23 @@ sudo systemctl enable --now casapanel
 | `CASAPANEL_PUERTO_HOST` | `8080` | Solo Compose: puerto publicado en el servidor. |
 | `CASAPANEL_DB` | `data/casapanel.db` | Ruta del archivo SQLite. |
 | `CASAPANEL_PIN` | *(vacío)* | PIN familiar. Vacío = sin autenticación (ver Seguridad). |
-| `CASAPANEL_CHECK_INTERVAL` | `60` | Segundos entre chequeos de la API opcional de servicios (mín. 10). |
-| `CASAPANEL_CHECK_TIMEOUT` | `5` | Timeout en segundos de cada chequeo HTTP. |
-| `CASAPANEL_SLOW_MS` | `1500` | Latencia (ms) a partir de la cual un servicio es «lento». |
 | `CASAPANEL_SEED_DEMO` | `0` (`1` en Compose) | `1` crea datos de ejemplo genéricos si la BD está vacía. |
-| `CASAPANEL_CONFIG` | *(vacío)* | Ruta a tu `config.json` privado con servicios/contactos. |
+| `CASAPANEL_CONFIG` | *(vacío)* | Ruta a tu `config.json` privado con los contactos iniciales. |
 
-### Contactos (y servicios opcionales) en `config.json`
+### Contactos iniciales en `config.json` (opcional)
 
-Copia `config.example.json` a `config.json` (ignorado por Git) y edítalo:
+Los contactos viven en la base de datos y se **añaden, editan y borran desde la página Familia**, sin tocar archivos. Si quieres que la primera vez ya salgan los de tu familia, copia `config.example.json` a `config.json` (ignorado por Git) y edítalo:
 
 ```json
 {
-  "servicios": [
-    {"nombre": "Nextcloud", "url": "https://nextcloud.tudominio.example",
-     "icono": "☁️", "descripcion": "Archivos y fotos de la familia"},
-    {"nombre": "Gitea", "url": "https://gitea.tudominio.example",
-     "icono": "🧑‍💻", "descripcion": "Repositorios Git privados"}
-  ],
   "contactos": [
-    {"nombre": "Emergencias", "telefono": "112", "nota": "Emergencias en España"}
+    {"nombre": "Emergencias", "telefono": "112", "nota": "Emergencias en España"},
+    {"nombre": "Mamá", "telefono": "600 123 456", "nota": "Para cualquier duda"}
   ]
 }
 ```
 
-Lo importante aquí son los **contactos** (página Familia). La lista `servicios` es opcional y solo alimenta la API `/api/services` para quien quiera integrarla con otra herramienta; CasaPanel no la muestra en su interfaz, porque para eso ya está Homarr.
+Solo se usan para sembrar la base de datos la primera vez; a partir de ahí manda lo que haya en la app (si borras todos los contactos, no resucitan al reiniciar).
 
 ---
 
@@ -313,20 +304,24 @@ Todas las rutas devuelven JSON con `{"ok": true, ...}`. Si hay PIN, primero hay 
 | GET | `/api/auth/status` | Si hay PIN y si tu sesión es válida. |
 | POST | `/api/login` | `{"pin": "1234"}` → cookie de sesión HttpOnly. |
 | POST | `/api/logout` | Cierra la sesión. |
-| GET | `/api/services` | (Opcional, sin interfaz) Servicios con su último estado conocido. |
-| POST | `/api/services/check` | (Opcional, sin interfaz) Fuerza un chequeo ahora y devuelve los estados. |
-| GET | `/api/system` | CPU, memoria, disco, uptime, temperatura. |
-| GET | `/api/contacts` | Contactos de emergencia configurados. |
+| GET / POST | `/api/contacts` | Listar / añadir `{"nombre","telefono","nota"}`. |
+| PATCH / DELETE | `/api/contacts/{id}` | Editar / borrar (devuelve el contacto borrado). |
 | GET / POST / DELETE | `/api/shopping` | Listar / añadir `{"nombre","cantidad","categoria"}` / borrar comprados. |
-| POST / DELETE | `/api/shopping/{id}/toggle` · `/api/shopping/{id}` | Marcar comprado o deshacer / borrar uno. |
-| DELETE | `/api/shopping/comprados` | Borrar todos los comprados. |
+| PATCH / DELETE | `/api/shopping/{id}` | Editar / borrar uno (devuelve el producto borrado). |
+| POST | `/api/shopping/{id}/toggle` | Marcar comprado o deshacer. |
+| DELETE | `/api/shopping/comprados` | Borrar todos los comprados (los devuelve, para deshacer). |
 | GET / POST | `/api/tasks` | Listar / añadir `{"titulo","responsable","fecha"}`. |
-| POST / DELETE | `/api/tasks/{id}/toggle` · `/api/tasks/{id}` | Completar o deshacer / borrar. |
+| PATCH / DELETE | `/api/tasks/{id}` | Editar / borrar. |
+| POST | `/api/tasks/{id}/toggle` | Completar o deshacer. |
 | GET / POST | `/api/reminders` | Listar (incluye `proximos`) / añadir `{"titulo","hora":"HH:MM","dias":[0..6],"nota"}`. |
 | GET | `/api/reminders/upcoming` | Próximos recordatorios de hoy y mañana. |
-| POST / DELETE | `/api/reminders/{id}/toggle` · `/api/reminders/{id}` | Pausar/activar / borrar. |
+| PATCH / DELETE | `/api/reminders/{id}` | Editar / borrar. |
+| POST | `/api/reminders/{id}/toggle` | Pausar/activar. |
+| POST | `/api/reminders/{id}/hecho` | `{"hecho": true}` marca el de hoy como hecho (o `false` para deshacer). |
 | GET / POST | `/api/notes` | Listar / añadir `{"titulo","contenido","fijada"}`. |
-| DELETE | `/api/notes/{id}` | Borrar una nota. |
+| PATCH / DELETE | `/api/notes/{id}` | Editar / borrar una nota. |
+| GET | `/api/export` | Copia de seguridad JSON de todos los datos. |
+| POST | `/api/import` | `{"datos": <copia>}` restaura una copia (sustituye todo, validado y transaccional). |
 
 Días de la semana: `0`=lunes … `6`=domingo.
 
@@ -346,8 +341,8 @@ curl -b cookies.txt -H 'Content-Type: application/json' \
   http://localhost:8080/api/shopping
 curl -b cookies.txt http://localhost:8080/api/shopping
 
-# Estado del sistema
-curl -b cookies.txt http://localhost:8080/api/system
+# Copia de seguridad
+curl -b cookies.txt http://localhost:8080/api/export -o casapanel-copia.json
 ```
 
 ---
@@ -361,14 +356,12 @@ casapanel-homelab/
 │   ├── __main__.py          # python -m app
 │   ├── config.py            # entorno + config.json privado
 │   ├── db.py                # SQLite, migraciones, datos de ejemplo
-│   ├── repositories.py      # CRUD: compra, tareas, recordatorios, notas
-│   ├── monitor.py           # chequeos HTTP (API opcional, sin interfaz)
-│   ├── system_metrics.py    # CPU/memoria/disco/uptime/temperatura
+│   ├── repositories.py      # CRUD validado: compra, tareas, recordatorios, notas, contactos
 │   ├── reminders.py         # próximos recordatorios
 │   ├── auth.py              # PIN y sesiones
 │   ├── server.py            # servidor HTTP y API JSON
 │   │   └── static/              # SPA: index.html, styles.css, app.js, manifest, sw.js, iconos
-├── tests/                   # unittest: repos, recordatorios, monitor, API+PIN, PWA
+├── tests/                   # unittest: repos, recordatorios, API+PIN, PWA, validación, UI
 ├── docs/
 │   ├── assets/              # vistas previas del README (SVG)
 │   ├── zoraxy.md            # publicar tras Zoraxy con geo-bloqueo
@@ -379,7 +372,7 @@ casapanel-homelab/
 ├── .github/workflows/ci.yml # tests + compileall en cada push/PR
 ├── Dockerfile               # usuario no root + healthcheck
 ├── docker-compose.yml
-├── config.example.json      # servicios/contactos de ejemplo (.example)
+├── config.example.json      # contactos iniciales de ejemplo
 ├── .env.example
 ├── pyproject.toml
 ├── run.py
@@ -398,7 +391,7 @@ python3 -m unittest discover -s tests -v
 python3 -m compileall app tests run.py scripts
 ```
 
-La suite cubre: CRUD y validación de los repositorios, cálculo de próximos recordatorios (hoy/mañana/días/pausados), el monitor contra un servidor HTTP local real (online, error 500, puerto cerrado, persistencia del estado) y la API completa en un puerto efímero, incluido el flujo de PIN (401 sin sesión, login, cookie, logout). La CI de GitHub Actions ejecuta lo mismo en Python 3.11 y 3.12 en cada push y pull request.
+La suite cubre: CRUD, edición y validación estricta de los repositorios, cálculo de próximos recordatorios (hoy/mañana/días/pausados/hecho hoy), contactos en BD, exportar/importar con rollback, migración desde bases de datos de la 0.2.0, regresión de interfaz sin solapes y la API completa en un puerto efímero, incluido el flujo de PIN (401 sin sesión, login, cookie, logout), 405/413 y cabeceras de seguridad. La CI de GitHub Actions ejecuta lo mismo en Python 3.11 y 3.12 en cada push y pull request.
 
 ---
 
@@ -410,7 +403,6 @@ La suite cubre: CRUD y validación de los repositorios, cálculo de próximos re
 | Veo «Modo demo» y datos que no son los míos | Has abierto la dirección con `?demo=1` o la carpeta demo | Quita el `?demo=1` de la dirección para usar los datos reales |
 | `401 PIN requerido` en curl | Hay PIN y no has iniciado sesión | `POST /api/login` guardando la cookie (`-c`/`-b`) |
 | El puerto 8080 está ocupado | Otro servicio lo usa | Cambia `CASAPANEL_PUERTO_HOST` en `.env` (Compose) o `CASAPANEL_PORT` |
-| Temperatura «—» | El hardware no expone `/sys/class/thermal` | Normal en muchos PC/virtualizados; no es un error |
 | La letra grande no se queda | Navegador en modo privado o datos borrados | Vuelve a pulsar «Letra grande»; se guarda por navegador |
 | Datos desaparecidos tras actualizar | Volumen no persistente | Comprueba que Compose usa el volumen `casapanel-data` y no lo borres con `down -v` |
 
@@ -420,11 +412,9 @@ Logs: `docker compose logs -f casapanel` o la salida del proceso Python.
 
 ## 🗺️ Roadmap
 
-- [ ] Avisos (p. ej. ntfy/Telegram) cuando un servicio cae o toca un recordatorio.
-- [ ] Editar elementos existentes desde la interfaz (ahora: añadir, marcar, borrar).
+- [ ] Avisos (p. ej. ntfy/Telegram) cuando toca un recordatorio.
 - [ ] Varios perfiles familiares con PIN por persona.
 - [ ] Widget de tiempo y calendario familiar (ICS) en el Inicio.
-- [ ] Exportar/importar la base de datos desde el propio panel.
 
 ---
 

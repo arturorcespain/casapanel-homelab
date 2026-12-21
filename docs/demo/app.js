@@ -1,8 +1,7 @@
 "use strict";
-/* CasaPanel Homelab 0.2.0 — SPA familiar sin dependencias.
+/* CasaPanel Homelab 0.3.0 — SPA familiar sin dependencias.
    Cada aplicación tiene su propia página con ruta hash compartible:
-   #/inicio #/compra #/tareas #/recordatorios #/notas #/sistema
-   #/familia #/ayuda
+   #/inicio #/compra #/tareas #/recordatorios #/notas #/familia #/ayuda
    Así se puede guardar en la tablet de los padres un acceso directo
    a una sola app, por ejemplo #/recordatorios o #/ayuda. */
 
@@ -15,7 +14,8 @@ const ICONOS = {
   tareas: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/><path d="M8.5 17.5h7"/>',
   recordatorios: '<path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
   notas: '<path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v6h6"/><path d="M9 13h6M9 17h4"/>',
-  sistema: '<path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><circle cx="12" cy="14" r="1.6"/><path d="M2.5 20h19"/>',
+  editar: '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/>',
+  buscar: '<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/>',
   familia: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><circle cx="17.5" cy="9" r="2.8"/><path d="M16 15.2c2.6.2 4.7 1.7 5.4 4.8"/>',
   ayuda: '<circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12v1.2"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
   mas: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
@@ -50,9 +50,6 @@ const APPS = [
   { ruta: "familia", nombre: "Familia", icono: "familia",
     grad: "linear-gradient(135deg,#ef4444,#f97316)",
     descripcion: "Contactos importantes, llamar con un toque." },
-  { ruta: "sistema", nombre: "Sistema", icono: "sistema",
-    grad: "linear-gradient(135deg,#06b6d4,#2563eb)",
-    descripcion: "Cómo va el servidor de casa por dentro." },
   { ruta: "ayuda", nombre: "Ayuda", icono: "ayuda",
     grad: "linear-gradient(135deg,#14b8a6,#0ea5e9)",
     descripcion: "Explicado fácil, paso a paso." },
@@ -64,7 +61,9 @@ const NAV_MOVIL = ["inicio", "compra", "recordatorios", "familia", "ayuda"];
 const estado = {
   ruta: "inicio",
   cargado: false,
-  datos: { compra: [], tareas: [], recordatorios: [], proximos: [], notas: [], contactos: [], sistema: null },
+  datos: { compra: [], tareas: [], recordatorios: [], proximos: [], notas: [], contactos: [] },
+  editando: null, /* { tipo, id } del elemento en edición, o null */
+  busqueda: { compra: "", notas: "" },
 };
 
 /* ---------- Modo demo (?demo=1 o window.CASAPANEL_DEMO) ----------
@@ -89,15 +88,15 @@ const demo = {
   ],
   tareas: [
     { id: 1, titulo: "Regar las plantas del balcón", responsable: "Mamá", fecha: null, completada: false },
-    { id: 2, titulo: "Revisar copias de seguridad del servidor", responsable: "Arturo", fecha: null, completada: false },
+    { id: 2, titulo: "Comprar pilas para el mando", responsable: "Arturo", fecha: null, completada: false },
     { id: 3, titulo: "Ordenar el trastero", responsable: "Familia", fecha: null, completada: false },
     { id: 4, titulo: "Sacar la basura", responsable: "", fecha: null, completada: true },
   ],
   recordatorios: [
-    { id: 1, titulo: "Pastilla de la mañana", hora: "09:00", dias: [0, 1, 2, 3, 4, 5, 6], nota: "Con un vaso de agua", activo: true },
-    { id: 2, titulo: "Paseo de la tarde", hora: "18:30", dias: [0, 1, 2, 3, 4], nota: "Media hora, sin prisa", activo: true },
-    { id: 3, titulo: "Pastilla de la noche", hora: "21:30", dias: [0, 1, 2, 3, 4, 5, 6], nota: "", activo: true },
-    { id: 4, titulo: "Llamada familiar del domingo", hora: "12:00", dias: [6], nota: "", activo: true },
+    { id: 1, titulo: "Pastilla de la mañana", hora: "09:00", dias: [0, 1, 2, 3, 4, 5, 6], nota: "Con un vaso de agua", activo: true, ultimo_hecho: null, hecho_hoy: false },
+    { id: 2, titulo: "Paseo de la tarde", hora: "18:30", dias: [0, 1, 2, 3, 4], nota: "Media hora, sin prisa", activo: true, ultimo_hecho: null, hecho_hoy: false },
+    { id: 3, titulo: "Pastilla de la noche", hora: "21:30", dias: [0, 1, 2, 3, 4, 5, 6], nota: "", activo: true, ultimo_hecho: null, hecho_hoy: false },
+    { id: 4, titulo: "Llamada familiar del domingo", hora: "12:00", dias: [6], nota: "", activo: true, ultimo_hecho: null, hecho_hoy: false },
   ],
   notas: [
     { id: 1, titulo: "Bienvenidos a CasaPanel", contenido: "Esto es una demo con datos de ejemplo. Toca las tarjetas de colores y prueba a añadir cosas a la compra: no se guarda nada de verdad.", fijada: true },
@@ -105,9 +104,9 @@ const demo = {
     { id: 3, titulo: "Wifi de invitados", contenido: "Preguntar a Arturo antes de darla a nadie.", fijada: false },
   ],
   contactos: [
-    { nombre: "Emergencias", telefono: "112", nota: "Número general de emergencias en España" },
-    { nombre: "Centro de salud (ejemplo)", telefono: "900 000 000", nota: "En la instalación real irá el teléfono de verdad" },
-    { nombre: "Familiar de contacto (ejemplo)", telefono: "600 000 000", nota: "Para cualquier duda con el panel" },
+    { id: 1, nombre: "Emergencias", telefono: "112", nota: "Número general de emergencias en España" },
+    { id: 2, nombre: "Centro de salud (ejemplo)", telefono: "900 000 000", nota: "En la instalación real irá el teléfono de verdad" },
+    { id: 3, nombre: "Familiar de contacto (ejemplo)", telefono: "600 000 000", nota: "Para cualquier duda con el panel" },
   ],
 };
 
@@ -116,8 +115,10 @@ function demoProximos() {
   const salida = [];
   for (const r of demo.recordatorios) {
     if (!r.activo) continue;
+    const hoyIso = ahora.toISOString().slice(0, 10);
     const [h, m] = r.hora.split(":").map(Number);
     for (let offset = 0; offset <= 2; offset++) {
+      if (offset === 0 && r.ultimo_hecho === hoyIso) continue;
       const candidato = new Date(ahora);
       candidato.setDate(ahora.getDate() + offset);
       candidato.setHours(h, m, 0, 0);
@@ -135,93 +136,101 @@ function demoProximos() {
   return salida.sort((a, b) => a.fecha_hora.localeCompare(b.fecha_hora));
 }
 
-function demoSistema() {
-  const onda = (base, amplitud, fase) =>
-    Math.round(base + amplitud * Math.sin(Date.now() / 30000 + fase));
-  return {
-    cpu_porcentaje: onda(23, 12, 0), carga: [0.42, 0.38, 0.35],
-    memoria: { porcentaje: 46, usada_mb: 3768, total_mb: 8192 },
-    disco: { porcentaje: 58, libre_gb: 201.4, total_gb: 476.9 },
-    temperatura_c: onda(47, 3, 2), uptime_texto: "12 días y 4 horas",
-  };
-}
-
 async function apiDemo(ruta, opciones = {}) {
   const metodo = opciones.method || "GET";
   const cuerpo = opciones.body ? JSON.parse(opciones.body) : {};
-  await new Promise((r) => setTimeout(r, 120)); /* que se note la fluidez */
-  const buscar = (lista, id) => {
-    const item = lista.find((i) => i.id === Number(id));
+  await new Promise((r) => setTimeout(r, 90)); /* que se note la fluidez */
+  const texto = (v, campo) => {
+    if (typeof v !== "string" || !v.trim()) throw new Error(`El campo «${campo}» es obligatorio.`);
+    return v.trim();
+  };
+  const colecciones = {
+    shopping: { lista: () => demo.compra, fijar: (v) => { demo.compra = v; },
+      crear: (c) => ({ nombre: texto(c.nombre, "nombre"), cantidad: c.cantidad || "",
+        categoria: c.categoria || "General", comprado: Boolean(c.comprado) }) },
+    tasks: { lista: () => demo.tareas, fijar: (v) => { demo.tareas = v; },
+      crear: (c) => ({ titulo: texto(c.titulo, "título"), responsable: c.responsable || "",
+        fecha: c.fecha || null, completada: Boolean(c.completada) }) },
+    reminders: { lista: () => demo.recordatorios, fijar: (v) => { demo.recordatorios = v; },
+      crear: (c) => {
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(c.hora || "")) throw new Error("La hora debe tener formato HH:MM.");
+        if (!Array.isArray(c.dias) || !c.dias.length) throw new Error("Elige al menos un día de la semana.");
+        return { titulo: texto(c.titulo, "título"), hora: c.hora, dias: [...new Set(c.dias)].sort(),
+          nota: c.nota || "", activo: c.activo !== false,
+          ultimo_hecho: c.ultimo_hecho || null, hecho_hoy: Boolean(c.hecho_hoy) };
+      } },
+    notes: { lista: () => demo.notas, fijar: (v) => { demo.notas = v; },
+      crear: (c) => ({ titulo: texto(c.titulo, "título"), contenido: c.contenido || "",
+        fijada: Boolean(c.fijada) }) },
+    contacts: { lista: () => demo.contactos, fijar: (v) => { demo.contactos = v; },
+      crear: (c) => ({ nombre: texto(c.nombre, "nombre"),
+        telefono: texto(c.telefono, "teléfono"), nota: c.nota || "" }) },
+  };
+  if (ruta === "/api/auth/status") return { ok: true, auth_activada: false, autenticado: true };
+  if (ruta === "/api/login" || ruta === "/api/logout") return { ok: true };
+  if (ruta === "/api/export") {
+    return { ok: true, datos: { aplicacion: "casapanel-homelab", version: "0.3.0",
+      exportado_en: new Date().toISOString(), compra: demo.compra, tareas: demo.tareas,
+      recordatorios: demo.recordatorios, notas: demo.notas, contactos: demo.contactos } };
+  }
+  if (ruta === "/api/import" && metodo === "POST") {
+    const d = cuerpo.datos || {};
+    for (const clave of ["compra", "tareas", "recordatorios", "notas", "contactos"]) {
+      if (!Array.isArray(d[clave] || [])) throw new Error("La copia no tiene el formato esperado.");
+    }
+    demo.compra = d.compra || []; demo.tareas = d.tareas || [];
+    demo.recordatorios = d.recordatorios || []; demo.notas = d.notas || [];
+    demo.contactos = d.contactos || [];
+    return { ok: true, importado: {} };
+  }
+  if (ruta === "/api/shopping/comprados" && metodo === "DELETE") {
+    const borrados = demo.compra.filter((i) => i.comprado);
+    demo.compra = demo.compra.filter((i) => !i.comprado);
+    return { ok: true, borrados: borrados.length, items: borrados };
+  }
+  const m = ruta.match(/^\/api\/(shopping|tasks|reminders|notes|contacts)(?:\/(\d+)(\/toggle|\/hecho)?)?$/);
+  if (!m) throw new Error("Ruta de demo no encontrada.");
+  const col = colecciones[m[1]];
+  const id = m[2] ? Number(m[2]) : null;
+  const buscar = () => {
+    const item = col.lista().find((i) => i.id === id);
     if (!item) throw new Error("Elemento no encontrado.");
     return item;
   };
-  let m;
-  if (ruta === "/api/auth/status") return { ok: true, auth_activada: false, autenticado: true };
-  if (ruta === "/api/login" || ruta === "/api/logout") return { ok: true };
-  if (ruta === "/api/system") return { ok: true, sistema: demoSistema() };
-  if (ruta === "/api/contacts") return { ok: true, contactos: demo.contactos };
-  if (ruta === "/api/shopping" && metodo === "GET") return { ok: true, items: demo.compra };
-  if (ruta === "/api/shopping" && metodo === "POST") {
-    if (!String(cuerpo.nombre || "").trim()) throw new Error("El producto no puede estar vacío.");
-    const item = { id: demo.siguienteId++, nombre: cuerpo.nombre, cantidad: cuerpo.cantidad || "",
-      categoria: cuerpo.categoria || "General", comprado: false };
-    demo.compra.push(item); return { ok: true, item };
+  if (id === null && metodo === "GET") {
+    const respuesta = { ok: true, items: col.lista() };
+    if (m[1] === "reminders") respuesta.proximos = demoProximos();
+    return respuesta;
   }
-  if (ruta === "/api/shopping/comprados" && metodo === "DELETE") {
-    const antes = demo.compra.length;
-    demo.compra = demo.compra.filter((i) => !i.comprado);
-    return { ok: true, borrados: antes - demo.compra.length };
-  }
-  if ((m = ruta.match(/^\/api\/shopping\/(\d+)\/toggle$/))) {
-    const item = buscar(demo.compra, m[1]); item.comprado = !item.comprado;
+  if (id === null && metodo === "POST") {
+    const item = { id: demo.siguienteId++, ...col.crear(cuerpo) };
+    col.lista().push(item);
+    if (m[1] === "reminders") demo.recordatorios.sort((a, b) => a.hora.localeCompare(b.hora));
     return { ok: true, item };
   }
-  if ((m = ruta.match(/^\/api\/shopping\/(\d+)$/)) && metodo === "DELETE") {
-    demo.compra = demo.compra.filter((i) => i.id !== Number(m[1])); return { ok: true };
-  }
-  if (ruta === "/api/tasks" && metodo === "GET") return { ok: true, items: demo.tareas };
-  if (ruta === "/api/tasks" && metodo === "POST") {
-    if (!String(cuerpo.titulo || "").trim()) throw new Error("La tarea no puede estar vacía.");
-    const item = { id: demo.siguienteId++, titulo: cuerpo.titulo,
-      responsable: cuerpo.responsable || "", fecha: cuerpo.fecha || null, completada: false };
-    demo.tareas.push(item); return { ok: true, item };
-  }
-  if ((m = ruta.match(/^\/api\/tasks\/(\d+)\/toggle$/))) {
-    const item = buscar(demo.tareas, m[1]); item.completada = !item.completada;
+  if (m[3] === "/toggle" && metodo === "POST") {
+    const item = buscar();
+    if (m[1] === "shopping") item.comprado = !item.comprado;
+    if (m[1] === "tasks") item.completada = !item.completada;
+    if (m[1] === "reminders") item.activo = !item.activo;
     return { ok: true, item };
   }
-  if ((m = ruta.match(/^\/api\/tasks\/(\d+)$/)) && metodo === "DELETE") {
-    demo.tareas = demo.tareas.filter((i) => i.id !== Number(m[1])); return { ok: true };
+  if (m[3] === "/hecho" && metodo === "POST") {
+    const item = buscar();
+    item.ultimo_hecho = cuerpo.hecho === false ? null : new Date().toISOString().slice(0, 10);
+    item.hecho_hoy = Boolean(item.ultimo_hecho);
+    return { ok: true, item, proximos: demoProximos() };
   }
-  if (ruta === "/api/reminders" && metodo === "GET") {
-    return { ok: true, items: demo.recordatorios, proximos: demoProximos() };
-  }
-  if (ruta === "/api/reminders" && metodo === "POST") {
-    if (!String(cuerpo.titulo || "").trim() || !cuerpo.hora) throw new Error("Falta el título o la hora.");
-    const item = { id: demo.siguienteId++, titulo: cuerpo.titulo, hora: cuerpo.hora,
-      dias: cuerpo.dias && cuerpo.dias.length ? cuerpo.dias : [0, 1, 2, 3, 4, 5, 6],
-      nota: cuerpo.nota || "", activo: true };
-    demo.recordatorios.push(item);
-    demo.recordatorios.sort((a, b) => a.hora.localeCompare(b.hora));
+  if (id !== null && metodo === "PATCH") {
+    const item = buscar();
+    Object.assign(item, col.crear({ ...item, ...cuerpo }));
+    if (m[1] === "reminders") demo.recordatorios.sort((a, b) => a.hora.localeCompare(b.hora));
     return { ok: true, item };
   }
-  if ((m = ruta.match(/^\/api\/reminders\/(\d+)\/toggle$/))) {
-    const item = buscar(demo.recordatorios, m[1]); item.activo = !item.activo;
+  if (id !== null && metodo === "DELETE") {
+    const item = buscar();
+    col.fijar(col.lista().filter((i) => i.id !== id));
     return { ok: true, item };
-  }
-  if ((m = ruta.match(/^\/api\/reminders\/(\d+)$/)) && metodo === "DELETE") {
-    demo.recordatorios = demo.recordatorios.filter((i) => i.id !== Number(m[1]));
-    return { ok: true };
-  }
-  if (ruta === "/api/notes" && metodo === "GET") return { ok: true, items: demo.notas };
-  if (ruta === "/api/notes" && metodo === "POST") {
-    if (!String(cuerpo.titulo || "").trim()) throw new Error("La nota necesita un título.");
-    const item = { id: demo.siguienteId++, titulo: cuerpo.titulo,
-      contenido: cuerpo.contenido || "", fijada: Boolean(cuerpo.fijada) };
-    demo.notas.unshift(item); return { ok: true, item };
-  }
-  if ((m = ruta.match(/^\/api\/notes\/(\d+)$/)) && metodo === "DELETE") {
-    demo.notas = demo.notas.filter((i) => i.id !== Number(m[1])); return { ok: true };
   }
   throw new Error("Ruta de demo no encontrada.");
 }
@@ -248,17 +257,18 @@ async function api(ruta, opciones = {}) {
   return datos;
 }
 const post = (ruta, cuerpo = {}) => api(ruta, { method: "POST", body: JSON.stringify(cuerpo) });
+const parche = (ruta, cuerpo = {}) => api(ruta, { method: "PATCH", body: JSON.stringify(cuerpo) });
 const borrar = (ruta) => api(ruta, { method: "DELETE" });
 
 async function cargarDatos() {
-  const [compra, tareas, recordatorios, notas, contactos, sistema] = await Promise.all([
+  const [compra, tareas, recordatorios, notas, contactos] = await Promise.all([
     api("/api/shopping"), api("/api/tasks"), api("/api/reminders"),
-    api("/api/notes"), api("/api/contacts"), api("/api/system"),
+    api("/api/notes"), api("/api/contacts"),
   ]);
   estado.datos = {
     compra: compra.items, tareas: tareas.items,
     recordatorios: recordatorios.items, proximos: recordatorios.proximos,
-    notas: notas.items, contactos: contactos.contactos, sistema: sistema.sistema,
+    notas: notas.items, contactos: contactos.items,
   };
   estado.cargado = true;
   marcarConexion(true);
@@ -324,12 +334,28 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarHoja(); });
 
 /* ---------- Toasts ---------- */
-function toast(mensaje) {
+function toast(mensaje, deshacer = null) {
   const el = document.createElement("div");
   el.className = "toast";
-  el.textContent = mensaje;
+  const texto = document.createElement("span");
+  texto.textContent = mensaje;
+  el.appendChild(texto);
+  let temporizador;
+  const cerrar = () => { el.classList.add("salida"); setTimeout(() => el.remove(), 320); };
+  if (deshacer) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "toast-deshacer";
+    boton.textContent = "Deshacer";
+    boton.addEventListener("click", async () => {
+      clearTimeout(temporizador);
+      boton.disabled = true;
+      try { await deshacer(); cerrar(); } catch (error) { texto.textContent = error.message; }
+    });
+    el.appendChild(boton);
+  }
   $("#toasts").appendChild(el);
-  setTimeout(() => { el.classList.add("salida"); setTimeout(() => el.remove(), 320); }, 2600);
+  temporizador = setTimeout(cerrar, deshacer ? 7000 : 2600);
 }
 
 /* ---------- Tema y modo accesible ---------- */
@@ -401,6 +427,43 @@ function skeletons(n = 4) {
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 const DIAS_CORTOS = ["L", "M", "X", "J", "V", "S", "D"];
 
+/* ---------- Edición, búsqueda y fechas ---------- */
+const editandoEs = (tipo, id) =>
+  estado.editando && estado.editando.tipo === tipo && estado.editando.id === id;
+function botonesFila(tipo, id, nombre) {
+  return `<span class="fila-acciones">
+    <button class="btn-icono-fila" type="button" data-accion="editar" data-tipo="${tipo}"
+      data-id="${id}" aria-label="Editar ${escapar(nombre)}">${icono("editar")}</button>
+    <button class="btn-borrar" type="button" data-accion="borrar-${tipo}" data-id="${id}"
+      aria-label="Borrar ${escapar(nombre)}">${icono("borrar")}</button>
+  </span>`;
+}
+function buscador(tipo, placeholder) {
+  return `<div class="buscador">
+    <span class="buscador-icono" aria-hidden="true">${icono("buscar")}</span>
+    <label class="sr-solo" for="buscar-${tipo}">Buscar</label>
+    <input id="buscar-${tipo}" type="search" data-buscar="${tipo}" placeholder="${placeholder}"
+      value="${escapar(estado.busqueda[tipo])}" autocomplete="off">
+    ${estado.busqueda[tipo] ? `<button class="btn suave" type="button" data-accion="limpiar-busqueda" data-tipo="${tipo}">Limpiar</button>` : ""}
+  </div>`;
+}
+const coincide = (texto, consulta) =>
+  !consulta || String(texto).toLocaleLowerCase("es").includes(consulta.toLocaleLowerCase("es"));
+function fechaBonita(iso) {
+  const [a, m, d] = iso.split("-").map(Number);
+  return new Date(a, m - 1, d).toLocaleDateString("es-ES",
+    { weekday: "short", day: "numeric", month: "short" });
+}
+function etiquetaFecha(tarea) {
+  if (!tarea.fecha) return "";
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const [a, m, d] = tarea.fecha.split("-").map(Number);
+  const fecha = new Date(a, m - 1, d);
+  if (!tarea.completada && fecha < hoy) return `<span class="etiqueta vencida">⚠ Vencida · ${fechaBonita(tarea.fecha)}</span>`;
+  if (!tarea.completada && fecha.getTime() === hoy.getTime()) return `<span class="etiqueta hoy">📅 Para hoy</span>`;
+  return `<span class="etiqueta">📅 ${fechaBonita(tarea.fecha)}</span>`;
+}
+
 /* ---------- Vista: Inicio ---------- */
 function saludoSegunHora(hora) {
   if (hora < 7) return "Buenas noches";
@@ -414,6 +477,8 @@ function vistaInicio() {
   const d = estado.datos;
   const compraPendiente = d.compra.filter((i) => !i.comprado).length;
   const tareasPendientes = d.tareas.filter((t) => !t.completada).length;
+  const hoyIso = new Date().toLocaleDateString("sv-SE");
+  const vencidas = d.tareas.filter((t) => !t.completada && t.fecha && t.fecha < hoyIso).length;
   const proximo = d.proximos[0];
   return `
   <section class="saludo">
@@ -422,7 +487,7 @@ function vistaInicio() {
     <p class="reloj" data-reloj aria-label="Hora actual">${ahora.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</p>
     <div class="chips">
       <a class="chip" href="#/compra">🛒 Compra: <strong>${compraPendiente} por comprar</strong></a>
-      <a class="chip" href="#/tareas">✅ Tareas: <strong>${tareasPendientes} pendientes</strong></a>
+      <a class="chip" href="#/tareas">✅ Tareas: <strong>${tareasPendientes} pendientes</strong>${vencidas ? ` · <strong class="texto-mal">${vencidas} vencida${vencidas > 1 ? "s" : ""}</strong>` : ""}</a>
       <a class="chip" href="#/recordatorios">⏰ ${proximo
         ? `Próximo: <strong>${escapar(proximo.titulo)} · ${escapar(proximo.cuando)} ${escapar(proximo.hora)}</strong>`
         : "Sin recordatorios hoy ni mañana"}</a>
@@ -442,11 +507,27 @@ function vistaInicio() {
 function vistaCompra() {
   const app = appPorRuta("compra");
   const items = estado.datos.compra;
-  const pendientes = items.filter((i) => !i.comprado);
-  const comprados = items.filter((i) => i.comprado);
+  const visibles = items.filter((i) =>
+    coincide(`${i.nombre} ${i.cantidad} ${i.categoria}`, estado.busqueda.compra));
+  const pendientes = visibles.filter((i) => !i.comprado);
+  const comprados = visibles.filter((i) => i.comprado);
   const grupos = {};
   for (const item of pendientes) (grupos[item.categoria || "General"] ||= []).push(item);
-  const fila = (i) => `
+  const fila = (i) => editandoEs("compra", i.id) ? `
+    <form id="form-editar-compra" class="form-tarjeta editar" data-id="${i.id}" style="--grad:${app.grad}">
+      <div class="form-fila">
+        <div class="campo"><label for="ec-nombre">Producto</label>
+          <input id="ec-nombre" name="nombre" value="${escapar(i.nombre)}" required maxlength="120"></div>
+        <div class="campo pequeno"><label for="ec-cantidad">Cantidad</label>
+          <input id="ec-cantidad" name="cantidad" value="${escapar(i.cantidad)}" maxlength="60"></div>
+        <div class="campo pequeno"><label for="ec-categoria">Categoría</label>
+          <input id="ec-categoria" name="categoria" value="${escapar(i.categoria)}" maxlength="60" list="categorias"></div>
+      </div>
+      <div class="barra-acciones">
+        <button type="submit" class="btn primario">Guardar</button>
+        <button type="button" class="btn suave" data-accion="cancelar-editar">Cancelar</button>
+      </div>
+    </form>` : `
     <div class="fila ${i.comprado ? "hecho" : ""}" style="--grad:${app.grad}">
       <button class="casilla" type="button" data-accion="toggle-compra" data-id="${i.id}"
         aria-pressed="${i.comprado}" aria-label="${i.comprado ? "Desmarcar" : "Marcar comprado"}: ${escapar(i.nombre)}">${icono("check")}</button>
@@ -454,7 +535,7 @@ function vistaCompra() {
         <div class="fila-titulo">${escapar(i.nombre)}</div>
         ${i.cantidad ? `<div class="fila-detalle"><span class="etiqueta">${escapar(i.cantidad)}</span></div>` : ""}
       </div>
-      <button class="btn-borrar" type="button" data-accion="borrar-compra" data-id="${i.id}" aria-label="Borrar ${escapar(i.nombre)}">${icono("borrar")}</button>
+      ${botonesFila("compra", i.id, i.nombre)}
     </div>`;
   return `${hero(app)}
   <form id="form-compra" class="form-tarjeta" style="--grad:${app.grad}">
@@ -469,9 +550,11 @@ function vistaCompra() {
       <button type="submit" class="btn primario enorme">Añadir</button>
     </div>
   </form>
+  ${items.length ? buscador("compra", "Buscar en la lista…") : ""}
   ${items.length === 0 ? vacio(app, "La lista está vacía. Añade arriba lo primero que falte en casa.") : ""}
   ${Object.entries(grupos).map(([categoria, lista]) => `
     <section class="grupo-categoria"><h2>${escapar(categoria)}</h2>${lista.map(fila).join("")}</section>`).join("")}
+  ${items.length && !visibles.length ? vacio(app, `Nada coincide con «${escapar(estado.busqueda.compra)}».`) : ""}
   ${comprados.length ? `
     <section class="grupo-categoria"><h2>Ya en el carro (${comprados.length})</h2>${comprados.map(fila).join("")}
       <div class="barra-acciones">
@@ -484,7 +567,21 @@ function vistaCompra() {
 function vistaTareas() {
   const app = appPorRuta("tareas");
   const items = [...estado.datos.tareas].sort((a, b) => a.completada - b.completada);
-  const fila = (t) => `
+  const fila = (t) => editandoEs("tarea", t.id) ? `
+    <form id="form-editar-tarea" class="form-tarjeta editar" data-id="${t.id}" style="--grad:${app.grad}">
+      <div class="form-fila">
+        <div class="campo"><label for="et-titulo">Tarea</label>
+          <input id="et-titulo" name="titulo" value="${escapar(t.titulo)}" required maxlength="160"></div>
+        <div class="campo pequeno"><label for="et-responsable">¿Quién?</label>
+          <input id="et-responsable" name="responsable" value="${escapar(t.responsable)}" maxlength="80"></div>
+        <div class="campo pequeno"><label for="et-fecha">Fecha</label>
+          <input id="et-fecha" name="fecha" type="date" value="${escapar(t.fecha || "")}"></div>
+      </div>
+      <div class="barra-acciones">
+        <button type="submit" class="btn primario">Guardar</button>
+        <button type="button" class="btn suave" data-accion="cancelar-editar">Cancelar</button>
+      </div>
+    </form>` : `
     <div class="fila ${t.completada ? "hecho" : ""}" style="--grad:${app.grad}">
       <button class="casilla" type="button" data-accion="toggle-tarea" data-id="${t.id}"
         aria-pressed="${t.completada}" aria-label="${t.completada ? "Desmarcar" : "Marcar hecha"}: ${escapar(t.titulo)}">${icono("check")}</button>
@@ -492,11 +589,11 @@ function vistaTareas() {
         <div class="fila-titulo">${escapar(t.titulo)}</div>
         <div class="fila-detalle">
           ${t.responsable ? `<span class="etiqueta">👤 ${escapar(t.responsable)}</span>` : ""}
-          ${t.fecha ? `<span class="etiqueta">📅 ${escapar(t.fecha)}</span>` : ""}
+          ${etiquetaFecha(t)}
           ${t.completada ? `<span class="etiqueta">Hecha 🎉</span>` : ""}
         </div>
       </div>
-      <button class="btn-borrar" type="button" data-accion="borrar-tarea" data-id="${t.id}" aria-label="Borrar ${escapar(t.titulo)}">${icono("borrar")}</button>
+      ${botonesFila("tarea", t.id, t.titulo)}
     </div>`;
   return `${hero(app)}
   <form id="form-tareas" class="form-tarjeta" style="--grad:${app.grad}">
@@ -525,7 +622,25 @@ function vistaRecordatorios() {
       <div><h3>${escapar(r.titulo)}</h3>
       ${r.nota ? `<p>${escapar(r.nota)}</p>` : ""}</div>
     </div></div>`;
-  const fila = (r) => `
+  const fila = (r) => editandoEs("recordatorio", r.id) ? `
+    <form id="form-editar-recordatorio" class="form-tarjeta editar" data-id="${r.id}" style="--grad:${app.grad}">
+      <div class="form-fila">
+        <div class="campo"><label for="er-titulo">¿Qué hay que recordar?</label>
+          <input id="er-titulo" name="titulo" value="${escapar(r.titulo)}" required maxlength="160"></div>
+        <div class="campo pequeno"><label for="er-hora">Hora</label>
+          <input id="er-hora" name="hora" type="time" value="${escapar(r.hora)}" required></div>
+        <div class="campo"><label for="er-nota">Nota (opcional)</label>
+          <input id="er-nota" name="nota" value="${escapar(r.nota)}" maxlength="300"></div>
+      </div>
+      <fieldset class="dias" style="margin:.9rem 0">
+        <legend>¿Qué días?</legend>
+        ${DIAS_CORTOS.map((d, i) => `<label><input type="checkbox" name="dia" value="${i}" ${r.dias.includes(i) ? "checked" : ""}> ${DIAS[i]}</label>`).join("")}
+      </fieldset>
+      <div class="barra-acciones">
+        <button type="submit" class="btn primario">Guardar</button>
+        <button type="button" class="btn suave" data-accion="cancelar-editar">Cancelar</button>
+      </div>
+    </form>` : `
     <div class="fila recordatorio-fila ${r.activo ? "" : "hecho"}" style="--grad:${app.grad}">
       <span class="hora">${escapar(r.hora)}</span>
       <div class="fila-texto">
@@ -533,12 +648,18 @@ function vistaRecordatorios() {
         <div class="fila-detalle">
           <span class="etiqueta">${r.dias.length === 7 ? "Todos los días" : r.dias.map((d) => DIAS[d]).join(", ")}</span>
           ${r.activo ? "" : `<span class="etiqueta">En pausa</span>`}
+          ${r.hecho_hoy ? `<span class="etiqueta hecha">✓ Hecho hoy</span>` : ""}
           ${r.nota ? `<span>${escapar(r.nota)}</span>` : ""}
         </div>
       </div>
-      <button class="btn suave" type="button" data-accion="toggle-recordatorio" data-id="${r.id}">
-        ${r.activo ? "⏸ Pausar" : "▶ Activar"}</button>
-      <button class="btn-borrar" type="button" data-accion="borrar-recordatorio" data-id="${r.id}" aria-label="Borrar ${escapar(r.titulo)}">${icono("borrar")}</button>
+      <span class="fila-acciones">
+        ${r.activo ? `<button class="btn ${r.hecho_hoy ? "suave" : "primario"}" type="button"
+          data-accion="hecho-recordatorio" data-id="${r.id}" data-hecho="${r.hecho_hoy ? "0" : "1"}"
+          style="--grad:${app.grad}">${r.hecho_hoy ? "Deshacer" : "✓ Ya está hecho"}</button>` : ""}
+        <button class="btn suave" type="button" data-accion="toggle-recordatorio" data-id="${r.id}">
+          ${r.activo ? "⏸ Pausar" : "▶ Activar"}</button>
+        ${botonesFila("recordatorio", r.id, r.titulo)}
+      </span>
     </div>`;
   return `${hero(app)}
   ${proximo ? `
@@ -546,7 +667,10 @@ function vistaRecordatorios() {
     <span class="hora-grande">${escapar(proximo.hora)}</span>
     <div><p style="margin:0;font-weight:750;text-transform:uppercase;letter-spacing:.05em">Lo siguiente · ${escapar(proximo.cuando)}</p>
     <h2>${escapar(proximo.titulo)}</h2>
-    ${proximo.nota ? `<p>${escapar(proximo.nota)}</p>` : ""}</div>
+    ${proximo.nota ? `<p>${escapar(proximo.nota)}</p>` : ""}
+    ${proximo.cuando === "hoy" ? `<button class="btn btn-hecho-grande" type="button"
+      data-accion="hecho-recordatorio" data-id="${proximo.id}" data-hecho="1">✓ Ya está hecho</button>` : ""}
+    </div>
   </section>` : ""}
   ${porCuando.hoy.length ? `<h2 class="seccion-titulo">Hoy</h2><div class="linea-tiempo">${porCuando.hoy.map(momento).join("")}</div>` : ""}
   ${porCuando["mañana"].length ? `<h2 class="seccion-titulo">Mañana</h2><div class="linea-tiempo">${porCuando["mañana"].map(momento).join("")}</div>` : ""}
@@ -575,7 +699,8 @@ function vistaRecordatorios() {
 function vistaNotas() {
   const app = appPorRuta("notas");
   const colores = ["amarilla", "rosa", "verde", "azul", "lila"];
-  const notas = estado.datos.notas;
+  const notas = estado.datos.notas.filter((n) =>
+    coincide(`${n.titulo} ${n.contenido}`, estado.busqueda.notas));
   return `${hero(app)}
   <form id="form-notas" class="form-tarjeta" style="--grad:${app.grad}">
     <div class="form-fila">
@@ -584,67 +709,55 @@ function vistaNotas() {
     </div>
     <div style="margin-top:.7rem"><label for="nota-contenido">Nota</label>
       <textarea id="nota-contenido" name="contenido" rows="3" maxlength="4000" placeholder="Escribe aquí lo que quieras recordar…"></textarea></div>
-    <label style="display:inline-flex;gap:.5rem;align-items:center;margin:.8rem 1rem .8rem 0;min-height:48px;cursor:pointer">
-      <input type="checkbox" name="fijada" style="width:24px;height:24px;min-height:24px;accent-color:#a855f7"> Fijar arriba 📌</label>
+    <label class="casilla-linea">
+      <input type="checkbox" name="fijada"> Fijar arriba 📌</label>
     <button type="submit" class="btn primario enorme">Pegar nota</button>
   </form>
-  ${notas.length ? `<div class="rejilla-notas">${notas.map((n, i) => `
+  ${estado.datos.notas.length ? buscador("notas", "Buscar en las notas…") : ""}
+  ${notas.length ? `<div class="rejilla-notas">${notas.map((n, i) => editandoEs("nota", n.id) ? `
+    <form id="form-editar-nota" class="form-tarjeta editar" data-id="${n.id}" style="--grad:${app.grad}">
+      <div class="campo"><label for="en-titulo">Título</label>
+        <input id="en-titulo" name="titulo" value="${escapar(n.titulo)}" required maxlength="160"></div>
+      <div style="margin-top:.7rem"><label for="en-contenido">Nota</label>
+        <textarea id="en-contenido" name="contenido" rows="4" maxlength="4000">${escapar(n.contenido)}</textarea></div>
+      <label class="casilla-linea">
+        <input type="checkbox" name="fijada" ${n.fijada ? "checked" : ""}> Fijar arriba 📌</label>
+      <div class="barra-acciones">
+        <button type="submit" class="btn primario">Guardar</button>
+        <button type="button" class="btn suave" data-accion="cancelar-editar">Cancelar</button>
+      </div>
+    </form>` : `
     <article class="nota ${colores[i % colores.length]}">
       <h2>${n.fijada ? "📌 " : ""}${escapar(n.titulo)}</h2>
       <p>${escapar(n.contenido)}</p>
-      <button class="btn-borrar" type="button" data-accion="borrar-nota" data-id="${n.id}" aria-label="Quitar la nota ${escapar(n.titulo)}">${icono("borrar")}</button>
+      <span class="fila-acciones nota-acciones">
+        <button class="btn-icono-fila" type="button" data-accion="editar" data-tipo="nota"
+          data-id="${n.id}" aria-label="Editar la nota ${escapar(n.titulo)}">${icono("editar")}</button>
+        <button class="btn-borrar" type="button" data-accion="borrar-nota" data-id="${n.id}" aria-label="Quitar la nota ${escapar(n.titulo)}">${icono("borrar")}</button>
+      </span>
     </article>`).join("")}</div>`
-    : vacio(app, "La nevera está vacía. Pega la primera nota arriba.")}`;
-}
-
-/* ---------- Vista: Sistema (secundaria) ---------- */
-function medidor(titulo, porcentaje, detalle, color, grad) {
-  const p = porcentaje == null ? null : Math.max(0, Math.min(100, porcentaje));
-  return `<article class="tarjeta medidor">
-    <div class="anillo" style="--p:${p ?? 0};--color:${color}" role="img"
-         aria-label="${titulo}: ${p == null ? "sin datos" : p + " por ciento"}">
-      <div class="anillo-centro"><strong>${p == null ? "—" : `${p}%`}</strong><small>${titulo}</small></div>
-    </div>
-    <h2>${titulo}</h2><p>${detalle}</p>
-    <div class="barra" aria-hidden="true"><span style="width:${p ?? 0}%;--grad:${grad}"></span></div>
-  </article>`;
-}
-function vistaSistema() {
-  const app = appPorRuta("sistema");
-  const s = estado.datos.sistema;
-  if (!s) return `${hero(app)}${skeletons(3)}`;
-  const gb = (mb) => (mb == null ? "—" : `${(mb / 1024).toFixed(1)} GB`);
-  return `${hero(app, `<button class="btn" type="button" data-accion="refrescar">↻ Actualizar</button>`)}
-  <div class="rejilla-medidores">
-    ${medidor("Procesador", s.cpu_porcentaje,
-      s.carga ? `Carga media: ${s.carga.join(" · ")}` : "Uso del procesador",
-      "#06b6d4", "linear-gradient(90deg,#06b6d4,#2563eb)")}
-    ${medidor("Memoria", s.memoria.porcentaje,
-      `${gb(s.memoria.usada_mb)} usados de ${gb(s.memoria.total_mb)}`,
-      "#8b5cf6", "linear-gradient(90deg,#8b5cf6,#ec4899)")}
-    ${medidor("Disco", s.disco.porcentaje,
-      `${s.disco.libre_gb ?? "—"} GB libres de ${s.disco.total_gb ?? "—"} GB`,
-      "#f59e0b", "linear-gradient(90deg,#f59e0b,#ea580c)")}
-    <article class="tarjeta medidor">
-      <div class="anillo" style="--p:100;--color:#22c55e"><div class="anillo-centro">
-        <strong>${s.temperatura_c == null ? "—" : `${s.temperatura_c}°`}</strong><small>Temperatura</small></div></div>
-      <h2>Temperatura</h2>
-      <p>${s.temperatura_c == null ? "Este equipo no la muestra" : "Del procesador del servidor"}</p>
-    </article>
-    <article class="tarjeta medidor">
-      <p class="dato-grande" style="margin:.6rem 0">${escapar(s.uptime_texto)}</p>
-      <h2>Encendido sin parar</h2><p>Tiempo que lleva funcionando el servidor</p>
-    </article>
-  </div>
-  <p style="color:var(--texto-suave);margin-top:1.4rem">Esta página es solo informativa. Para ver y abrir los servicios del servidor, usa tu panel de Homarr.</p>`;
+    : vacio(app, estado.datos.notas.length
+        ? `Ninguna nota coincide con «${escapar(estado.busqueda.notas)}».`
+        : "La nevera está vacía. Pega la primera nota arriba.")}`;
 }
 
 /* ---------- Vista: Familia ---------- */
 function vistaFamilia() {
   const app = appPorRuta("familia");
   const contactos = estado.datos.contactos;
-  return `${hero(app)}
-  ${contactos.length ? `<div class="rejilla">${contactos.map((c) => `
+  const tarjeta = (c) => editandoEs("contacto", c.id) ? `
+    <form id="form-editar-contacto" class="form-tarjeta editar" data-id="${c.id}" style="--grad:${app.grad}">
+      <div class="campo"><label for="ef-nombre">Nombre</label>
+        <input id="ef-nombre" name="nombre" value="${escapar(c.nombre)}" required maxlength="80"></div>
+      <div class="campo" style="margin-top:.7rem"><label for="ef-telefono">Teléfono</label>
+        <input id="ef-telefono" name="telefono" type="tel" value="${escapar(c.telefono)}" required maxlength="25"></div>
+      <div class="campo" style="margin-top:.7rem"><label for="ef-nota">Nota (opcional)</label>
+        <input id="ef-nota" name="nota" value="${escapar(c.nota)}" maxlength="200"></div>
+      <div class="barra-acciones">
+        <button type="submit" class="btn primario">Guardar</button>
+        <button type="button" class="btn suave" data-accion="cancelar-editar">Cancelar</button>
+      </div>
+    </form>` : `
     <article class="tarjeta contacto" style="--grad:${app.grad}">
       <span class="contacto-avatar">${icono("familia")}</span>
       <h2>${escapar(c.nombre)}</h2>
@@ -652,8 +765,28 @@ function vistaFamilia() {
       ${c.nota ? `<p class="nota-contacto">${escapar(c.nota)}</p>` : `<p class="nota-contacto"></p>`}
       <a class="btn-llamar" href="tel:${escapar(String(c.telefono).replace(/[^+\d]/g, ""))}">
         ${icono("telefono")} Llamar ahora</a>
-    </article>`).join("")}</div>`
-    : vacio(app, "Todavía no hay contactos. Añádelos en la configuración del servidor.")}`;
+      <span class="fila-acciones contacto-acciones">
+        <button class="btn-icono-fila" type="button" data-accion="editar" data-tipo="contacto"
+          data-id="${c.id}" aria-label="Editar a ${escapar(c.nombre)}">${icono("editar")}</button>
+        <button class="btn-borrar" type="button" data-accion="borrar-contacto" data-id="${c.id}"
+          aria-label="Borrar a ${escapar(c.nombre)}">${icono("borrar")}</button>
+      </span>
+    </article>`;
+  return `${hero(app)}
+  ${contactos.length ? `<div class="rejilla">${contactos.map(tarjeta).join("")}</div>`
+    : vacio(app, "Todavía no hay contactos. Añade el primero justo debajo.")}
+  <form id="form-contactos" class="form-tarjeta" style="--grad:${app.grad};margin-top:1.4rem">
+    <h2 style="margin-top:0">Añadir un contacto</h2>
+    <div class="form-fila">
+      <div class="campo"><label for="contacto-nombre">Nombre</label>
+        <input id="contacto-nombre" name="nombre" placeholder="Por ejemplo: Mamá" required maxlength="80"></div>
+      <div class="campo pequeno"><label for="contacto-telefono">Teléfono</label>
+        <input id="contacto-telefono" name="telefono" type="tel" placeholder="600 123 456" required maxlength="25"></div>
+      <div class="campo"><label for="contacto-nota">Nota (opcional)</label>
+        <input id="contacto-nota" name="nota" placeholder="Para cualquier duda" maxlength="200"></div>
+      <button type="submit" class="btn primario enorme">Guardar contacto</button>
+    </div>
+  </form>`;
 }
 
 /* ---------- Vista: Ayuda para padres ---------- */
@@ -665,7 +798,6 @@ function vistaAyuda() {
     recordatorios: "Te dice qué toca hoy y mañana, con la hora en grande: pastillas, citas y llamadas.",
     notas: "Notas de la familia, como las de la nevera, pero en la pantalla.",
     familia: "Los teléfonos importantes. Toca el botón verde «Llamar ahora» y llamará solo.",
-    sistema: "Información del servidor de casa. No hace falta tocar nada aquí.",
   };
   return `${hero(app)}
   <div class="ayuda">
@@ -675,7 +807,7 @@ function vistaAyuda() {
         <p>En la pantalla de inicio hay tarjetas de colores. Cada una es una cosa: la compra, los recordatorios… Toca la que quieras abrir.</p></div></article>
       <article class="tarjeta paso"><span class="paso-numero">2</span><div>
         <h2>Toca los botones grandes</h2>
-        <p>Todo se hace tocando botones grandes. Si marcas algo sin querer, vuelve a tocarlo y se desmarca. No se rompe nada.</p></div></article>
+        <p>Todo se hace tocando botones grandes. Si marcas algo sin querer, vuelve a tocarlo y se desmarca. Y si borras algo, abajo aparece un botón «Deshacer» durante unos segundos. No se rompe nada.</p></div></article>
       <article class="tarjeta paso"><span class="paso-numero">3</span><div>
         <h2>Para volver, «Inicio»</h2>
         <p>Abajo del todo (o a la izquierda) está el botón <strong>Inicio</strong> con una casita. Desde ahí llegas a todo.</p></div></article>
@@ -704,18 +836,33 @@ function vistaAyuda() {
       </ol>
       <a class="btn primario enorme ancho" href="#/inicio" style="--grad:${app.grad}">🏠 Ir al inicio</a>
     </article>
+
+    <h2 class="seccion-titulo">Copia de seguridad</h2>
+    <article class="tarjeta">
+      <p style="margin-top:0">Guarda una copia de todo (compra, tareas, recordatorios, notas
+      y contactos) en un archivo, por si algún día cambias de servidor o quieres volver atrás.</p>
+      <div class="barra-acciones">
+        <button class="btn primario" type="button" data-accion="exportar" style="--grad:${app.grad}">⬇ Descargar copia</button>
+        <label class="btn suave" for="archivo-copia">⬆ Restaurar una copia</label>
+        <input id="archivo-copia" type="file" accept="application/json,.json" class="sr-solo">
+      </div>
+      <p class="texto-suave">Al restaurar, los datos actuales se sustituyen por los de la copia.
+      Te pedirá confirmación antes de tocar nada.</p>
+    </article>
   </div>`;
 }
 
 const VISTAS = {
   inicio: vistaInicio, compra: vistaCompra, tareas: vistaTareas,
   recordatorios: vistaRecordatorios, notas: vistaNotas,
-  sistema: vistaSistema, familia: vistaFamilia, ayuda: vistaAyuda,
+  familia: vistaFamilia, ayuda: vistaAyuda,
 };
 
 /* ---------- Enrutado por hash (#/compra, #/recordatorios…) ---------- */
 function rutaDesdeHash() {
   const ruta = location.hash.replace(/^#\/?/, "").split(/[/?]/)[0];
+  /* Rutas que ya no existen (p. ej. la antigua de estado del servidor)
+     llevan al inicio en vez de dejar la pantalla en blanco. */
   return VISTAS[ruta] ? ruta : "inicio";
 }
 function pintarVista({ enfocar = false } = {}) {
@@ -733,6 +880,7 @@ function pintarVista({ enfocar = false } = {}) {
 }
 window.addEventListener("hashchange", () => {
   estado.ruta = rutaDesdeHash();
+  estado.editando = null;
   cerrarHoja();
   window.scrollTo({ top: 0 });
   pintarVista({ enfocar: true });
@@ -760,22 +908,76 @@ $("#btn-refrescar").addEventListener("click", async (evento) => {
 });
 
 /* ---------- Acciones (delegación de clics) ---------- */
+/* Borrar devuelve el elemento borrado: «Deshacer» lo vuelve a crear tal cual. */
+const RECREAR = {
+  compra: (i) => post("/api/shopping", { nombre: i.nombre, cantidad: i.cantidad,
+    categoria: i.categoria, comprado: i.comprado }),
+  tarea: (i) => post("/api/tasks", { titulo: i.titulo, responsable: i.responsable,
+    fecha: i.fecha, completada: i.completada }),
+  recordatorio: (i) => post("/api/reminders", { titulo: i.titulo, hora: i.hora,
+    dias: i.dias, nota: i.nota, activo: i.activo }),
+  nota: (i) => post("/api/notes", { titulo: i.titulo, contenido: i.contenido, fijada: i.fijada }),
+  contacto: (i) => post("/api/contacts", { nombre: i.nombre, telefono: i.telefono, nota: i.nota }),
+};
+const RUTAS_API = { compra: "shopping", tarea: "tasks", recordatorio: "reminders",
+  nota: "notes", contacto: "contacts" };
+async function borrarConDeshacer(tipo, id, mensaje) {
+  const r = await borrar(`/api/${RUTAS_API[tipo]}/${id}`);
+  await cargarDatos(); pintarVista();
+  toast(mensaje, async () => {
+    await RECREAR[tipo](r.item);
+    await cargarDatos(); pintarVista();
+    toast("Recuperado 👍");
+  });
+}
 const ACCIONES = {
   "toggle-compra": async (id) => { await post(`/api/shopping/${id}/toggle`); },
-  "borrar-compra": async (id) => { await borrar(`/api/shopping/${id}`); toast("Producto borrado"); },
+  "borrar-compra": (id) => borrarConDeshacer("compra", id, "Producto borrado"),
   "borrar-comprados": async () => {
     const r = await borrar("/api/shopping/comprados");
-    toast(r.borrados ? `Borrados ${r.borrados} productos comprados` : "No había nada comprado");
+    await cargarDatos(); pintarVista();
+    if (!r.borrados) { toast("No había nada comprado"); return; }
+    toast(`Borrados ${r.borrados} productos comprados`, async () => {
+      for (const item of r.items) await RECREAR.compra(item);
+      await cargarDatos(); pintarVista();
+      toast("Recuperados 👍");
+    });
   },
   "toggle-tarea": async (id) => { await post(`/api/tasks/${id}/toggle`); },
-  "borrar-tarea": async (id) => { await borrar(`/api/tasks/${id}`); toast("Tarea borrada"); },
+  "borrar-tarea": (id) => borrarConDeshacer("tarea", id, "Tarea borrada"),
   "toggle-recordatorio": async (id) => {
     const r = await post(`/api/reminders/${id}/toggle`);
     toast(r.item.activo ? "Recordatorio activado" : "Recordatorio en pausa");
   },
-  "borrar-recordatorio": async (id) => { await borrar(`/api/reminders/${id}`); toast("Recordatorio borrado"); },
-  "borrar-nota": async (id) => { await borrar(`/api/notes/${id}`); toast("Nota quitada"); },
-  "refrescar": async () => { toast("Datos actualizados"); },
+  "hecho-recordatorio": async (id, boton) => {
+    const hecho = boton.dataset.hecho === "1";
+    await post(`/api/reminders/${id}/hecho`, { hecho });
+    toast(hecho ? "¡Hecho! 🎉 Hasta mañana." : "Marcado como pendiente otra vez");
+  },
+  "borrar-recordatorio": (id) => borrarConDeshacer("recordatorio", id, "Recordatorio borrado"),
+  "borrar-nota": (id) => borrarConDeshacer("nota", id, "Nota quitada"),
+  "borrar-contacto": (id) => borrarConDeshacer("contacto", id, "Contacto borrado"),
+  "editar": async (id, boton) => {
+    estado.editando = { tipo: boton.dataset.tipo, id: Number(id) };
+    pintarVista();
+    const primero = $("#vista form.editar input");
+    if (primero) { primero.focus(); primero.select?.(); }
+  },
+  "cancelar-editar": async () => { estado.editando = null; pintarVista(); },
+  "limpiar-busqueda": async (id, boton) => {
+    estado.busqueda[boton.dataset.tipo] = "";
+    pintarVista();
+  },
+  "exportar": async () => {
+    const r = await api("/api/export");
+    const blob = new Blob([JSON.stringify(r.datos, null, 2)], { type: "application/json" });
+    const enlace = document.createElement("a");
+    enlace.href = URL.createObjectURL(blob);
+    enlace.download = `casapanel-copia-${new Date().toISOString().slice(0, 10)}.json`;
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(enlace.href), 4000);
+    toast("Copia descargada ⬇");
+  },
 };
 $("#vista").addEventListener("click", async (evento) => {
   const boton = evento.target.closest("button[data-accion]");
@@ -784,12 +986,46 @@ $("#vista").addEventListener("click", async (evento) => {
   if (!accion) return;
   boton.disabled = true;
   try {
-    await accion(boton.dataset.id);
-    await cargarDatos();
-    pintarVista();
+    await accion(boton.dataset.id, boton);
+    /* Las acciones de borrar/editar/buscar ya repintan; el resto refresca. */
+    if (!["borrar-compra", "borrar-comprados", "borrar-tarea", "borrar-recordatorio",
+          "borrar-nota", "borrar-contacto", "editar", "cancelar-editar",
+          "limpiar-busqueda", "exportar"].includes(boton.dataset.accion)) {
+      await cargarDatos();
+      pintarVista();
+    }
   } catch (error) {
     toast(error.message);
     boton.disabled = false;
+  }
+});
+/* Buscadores: filtran al escribir sin perder el foco ni el cursor. */
+$("#vista").addEventListener("input", (evento) => {
+  const campo = evento.target.closest("[data-buscar]");
+  if (!campo) return;
+  estado.busqueda[campo.dataset.buscar] = campo.value;
+  const posicion = campo.selectionStart;
+  pintarVista();
+  const nuevo = $(`#buscar-${campo.dataset.buscar}`);
+  if (nuevo) { nuevo.focus(); nuevo.setSelectionRange(posicion, posicion); }
+});
+/* Restaurar copia: archivo elegido en Ayuda, con confirmación. */
+$("#vista").addEventListener("change", async (evento) => {
+  if (evento.target.id !== "archivo-copia") return;
+  const archivo = evento.target.files[0];
+  evento.target.value = "";
+  if (!archivo) return;
+  try {
+    const datos = JSON.parse(await archivo.text());
+    const resumen = ["compra", "tareas", "recordatorios", "notas", "contactos"]
+      .map((clave) => `${(datos[clave] || []).length} ${clave}`).join(", ");
+    if (!confirm(`Se van a sustituir los datos actuales por los de la copia (${resumen}). ¿Seguro?`)) return;
+    await post("/api/import", { datos });
+    estado.editando = null;
+    await cargarDatos(); pintarVista();
+    toast("Copia restaurada 🎉");
+  } catch (error) {
+    toast(error instanceof SyntaxError ? "Ese archivo no es una copia válida." : error.message);
   }
 });
 
@@ -802,12 +1038,28 @@ const FORMULARIOS = {
     });
     toast("Añadido a la compra 🛒");
   },
+  "form-editar-compra": async (f, form) => {
+    await parche(`/api/shopping/${form.dataset.id}`, {
+      nombre: f.get("nombre"), cantidad: f.get("cantidad"),
+      categoria: f.get("categoria") || "General",
+    });
+    estado.editando = null;
+    toast("Producto actualizado");
+  },
   "form-tareas": async (f) => {
     await post("/api/tasks", {
       titulo: f.get("titulo"), responsable: f.get("responsable"),
       fecha: f.get("fecha") || null,
     });
     toast("Tarea añadida ✅");
+  },
+  "form-editar-tarea": async (f, form) => {
+    await parche(`/api/tasks/${form.dataset.id}`, {
+      titulo: f.get("titulo"), responsable: f.get("responsable"),
+      fecha: f.get("fecha") || null,
+    });
+    estado.editando = null;
+    toast("Tarea actualizada");
   },
   "form-recordatorios": async (f) => {
     await post("/api/reminders", {
@@ -816,12 +1068,41 @@ const FORMULARIOS = {
     });
     toast("Recordatorio guardado ⏰");
   },
+  "form-editar-recordatorio": async (f, form) => {
+    await parche(`/api/reminders/${form.dataset.id}`, {
+      titulo: f.get("titulo"), hora: f.get("hora"), nota: f.get("nota"),
+      dias: f.getAll("dia").map(Number),
+    });
+    estado.editando = null;
+    toast("Recordatorio actualizado");
+  },
   "form-notas": async (f) => {
     await post("/api/notes", {
       titulo: f.get("titulo"), contenido: f.get("contenido"),
       fijada: f.get("fijada") === "on",
     });
     toast("Nota pegada 📝");
+  },
+  "form-editar-nota": async (f, form) => {
+    await parche(`/api/notes/${form.dataset.id}`, {
+      titulo: f.get("titulo"), contenido: f.get("contenido"),
+      fijada: f.get("fijada") === "on",
+    });
+    estado.editando = null;
+    toast("Nota actualizada");
+  },
+  "form-contactos": async (f) => {
+    await post("/api/contacts", {
+      nombre: f.get("nombre"), telefono: f.get("telefono"), nota: f.get("nota"),
+    });
+    toast("Contacto guardado 📞");
+  },
+  "form-editar-contacto": async (f, form) => {
+    await parche(`/api/contacts/${form.dataset.id}`, {
+      nombre: f.get("nombre"), telefono: f.get("telefono"), nota: f.get("nota"),
+    });
+    estado.editando = null;
+    toast("Contacto actualizado");
   },
 };
 $("#vista").addEventListener("submit", async (evento) => {
@@ -831,11 +1112,13 @@ $("#vista").addEventListener("submit", async (evento) => {
   const boton = evento.target.querySelector('button[type="submit"]');
   if (boton) boton.disabled = true;
   try {
-    await enviar(new FormData(evento.target));
+    await enviar(new FormData(evento.target), evento.target);
     await cargarDatos();
     pintarVista();
-    const primero = $("#vista form input");
-    if (primero) primero.focus();
+    if (!evento.target.id.startsWith("form-editar")) {
+      const primero = $("#vista form input:not([type=search])");
+      if (primero) primero.focus();
+    }
   } catch (error) {
     toast(error.message);
     if (boton) boton.disabled = false;
@@ -853,6 +1136,7 @@ setInterval(() => {
   /* No interrumpir a quien está escribiendo en un formulario. */
   const activo = document.activeElement;
   if (activo && ["INPUT", "TEXTAREA", "SELECT"].includes(activo.tagName)) return;
+  if (estado.editando) return;
   if (!$("#login").classList.contains("oculto")) return;
   refrescar().catch(() => {});
 }, 60000);

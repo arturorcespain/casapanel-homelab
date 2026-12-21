@@ -4,7 +4,7 @@
    los datos de casa siempre vienen frescos del servidor. */
 "use strict";
 
-const CACHE = "casapanel-shell-v0.2.0";
+const CACHE = "casapanel-shell-v0.3.0";
 const SHELL = [
   "/",
   "/static/styles.css",

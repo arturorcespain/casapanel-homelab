@@ -8,6 +8,18 @@
       "sizes": "any",
       "src": "./icon.svg",
       "type": "image/svg+xml"
+    },
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "./icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any maskable",
+      "sizes": "512x512",
+      "src": "./icon-512.png",
+      "type": "image/png"
     }
   ],
   "lang": "es",
@@ -18,21 +30,39 @@
   "shortcuts": [
     {
       "description": "Qué toca hoy y mañana, con letra grande",
-      "icons": [],
+      "icons": [
+        {
+          "sizes": "192x192",
+          "src": "./icon-192.png",
+          "type": "image/png"
+        }
+      ],
       "name": "Recordatorios",
       "short_name": "Recordatorios",
       "url": "./index.html#/recordatorios"
     },
     {
       "description": "La lista de la compra de la familia",
-      "icons": [],
+      "icons": [
+        {
+          "sizes": "192x192",
+          "src": "./icon-192.png",
+          "type": "image/png"
+        }
+      ],
       "name": "Lista de la compra",
       "short_name": "Compra",
       "url": "./index.html#/compra"
     },
     {
       "description": "Explicado fácil, paso a paso",
-      "icons": [],
+      "icons": [
+        {
+          "sizes": "192x192",
+          "src": "./icon-192.png",
+          "type": "image/png"
+        }
+      ],
       "name": "Ayuda",
       "short_name": "Ayuda",
       "url": "./index.html#/ayuda"

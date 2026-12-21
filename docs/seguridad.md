@@ -30,7 +30,9 @@ homelab. Esta guía resume las reglas.
 
 ## Backups
 
-La base de datos es un único archivo SQLite. Haz copia con el mecanismo de
+Desde la página **Ayuda** del panel puedes descargar una copia JSON de
+todos los datos y restaurarla cuando quieras. Para una copia completa del
+archivo, la base de datos es un único SQLite: hazla con el mecanismo de
 backup en caliente de SQLite (no copies el archivo a pelo con el panel
 escribiendo):
 
@@ -49,13 +51,17 @@ Guarda la copia junto al resto de backups del homelab y prueba a restaurarla
 
 ## Qué hace y qué no hace el panel
 
-- No hace peticiones salientes salvo los chequeos HTTP a los servicios que
-  tú configuras (con User-Agent identificable y timeout).
+- No hace ninguna petición saliente: solo responde a quien le habla.
 - No incluye analítica, fuentes externas ni CDN: todo se sirve desde tu servidor.
 - Escapa el HTML de todo lo que muestra, para que una nota con `<script>`
   sea solo texto.
-- Limita el tamaño del cuerpo de las peticiones (64 KB) y valida entradas
-  (hora `HH:MM`, días 0–6, fechas ISO, textos con longitud máxima).
+- Limita el tamaño del cuerpo de las peticiones (64 KB; 1 MB solo para
+  importar una copia) y valida entradas con tipos estrictos (hora `HH:MM`,
+  días 0–6, fechas ISO reales, textos con longitud máxima, campos
+  desconocidos rechazados). Métodos no permitidos: 405.
+- Cabeceras de seguridad en cada respuesta (CSP cerrada al propio origen,
+  `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`) y
+  cookie de sesión `Secure` cuando la petición llega por HTTPS.
 
 ## Si algún día haces público el repositorio
 

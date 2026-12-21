@@ -31,9 +31,15 @@ class AuthManager:
         # Comparación en tiempo constante para no filtrar el PIN por timing.
         return hmac.compare_digest(str(candidate or ""), self.pin)
 
+    def _limpiar_caducadas(self) -> None:
+        ahora = time.time()
+        for token in [tok for tok, exp in self._sessions.items() if exp < ahora]:
+            del self._sessions[token]
+
     def create_session(self) -> str:
         token = secrets.token_urlsafe(32)
         with self._lock:
+            self._limpiar_caducadas()
             self._sessions[token] = time.time() + self.ttl
         return token
 
@@ -56,10 +62,12 @@ class AuthManager:
             with self._lock:
                 self._sessions.pop(token, None)
 
-    def cookie_header(self, token: str) -> str:
+    def cookie_header(self, token: str, seguro: bool = False) -> str:
+        # ``seguro`` = la petición llegó por HTTPS (p. ej. tras Zoraxy):
+        # la cookie solo viajará por conexiones cifradas.
         return (
             f"{COOKIE_NAME}={token}; Path=/; HttpOnly; SameSite=Lax; "
-            f"Max-Age={self.ttl}"
+            f"Max-Age={self.ttl}" + ("; Secure" if seguro else "")
         )
 
     @staticmethod

@@ -16,7 +16,7 @@ class TestPwa(unittest.TestCase):
         config = Config(
             host="127.0.0.1", port=0,
             db_path=Path(self.tmp.name) / "test.db",
-            pin="1234", seed_demo=False, services=[],
+            pin="1234", seed_demo=False,
         )
         self.server, self.app = create_server(config)
         self.port = self.server.server_address[1]
