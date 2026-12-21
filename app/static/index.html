@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CasaPanel Homelab — Panel de casa</title>
+  <meta name="description" content="Panel familiar para el servidor doméstico: servicios, compra, tareas, recordatorios y notas.">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div>
+      <h1>🏠 CasaPanel</h1>
+      <p class="subtitulo">El panel de casa: servidor, compra, tareas y recordatorios en un solo sitio.</p>
+    </div>
+    <div class="cabecera-acciones">
+      <button id="btn-accesible" type="button" aria-pressed="false">🔎 Letra grande</button>
+      <button id="btn-refrescar" type="button">↻ Actualizar</button>
+    </div>
+  </header>
+
+  <section id="login" class="tarjeta oculto" aria-labelledby="login-titulo">
+    <h2 id="login-titulo">🔐 Introduce el PIN de casa</h2>
+    <p>Este panel está protegido con un PIN familiar.</p>
+    <form id="form-login">
+      <label for="pin">PIN</label>
+      <input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+      <button type="submit" class="primario grande">Entrar</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </section>
+
+  <main id="panel">
+    <nav class="nav-rapida" aria-label="Secciones del panel">
+      <a href="#servicios">Servicios</a>
+      <a href="#compra">Compra</a>
+      <a href="#tareas">Tareas</a>
+      <a href="#recordatorios">Recordatorios</a>
+      <a href="#notas">Notas</a>
+      <a href="#contactos">Contactos</a>
+    </nav>
+
+    <section id="resumen" class="tarjeta" aria-labelledby="resumen-titulo">
+      <h2 id="resumen-titulo">📌 Hoy en casa</h2>
+      <div id="proximos" class="lista">Cargando recordatorios…</div>
+      <div id="sistema" class="metricas">Cargando estado del servidor…</div>
+    </section>
+
+    <section id="servicios" class="tarjeta" aria-labelledby="servicios-titulo">
+      <div class="seccion-cabecera">
+        <h2 id="servicios-titulo">🖥️ Servicios del servidor</h2>
+        <button id="btn-chequear" type="button">Comprobar ahora</button>
+      </div>
+      <div id="lista-servicios" class="rejilla">Cargando…</div>
+    </section>
+
+    <section id="compra" class="tarjeta" aria-labelledby="compra-titulo">
+      <h2 id="compra-titulo">🛒 Lista de la compra</h2>
+      <form id="form-compra" class="form-fila">
+        <input name="nombre" placeholder="Producto (p. ej. leche)" required maxlength="120">
+        <input name="cantidad" placeholder="Cantidad" maxlength="60">
+        <input name="categoria" placeholder="Categoría" maxlength="60">
+        <button type="submit" class="primario">Añadir</button>
+      </form>
+      <div id="lista-compra" class="lista">Cargando…</div>
+      <button id="btn-borrar-comprados" type="button">Borrar comprados</button>
+    </section>
+
+    <section id="tareas" class="tarjeta" aria-labelledby="tareas-titulo">
+      <h2 id="tareas-titulo">✅ Tareas de casa</h2>
+      <form id="form-tareas" class="form-fila">
+        <input name="titulo" placeholder="Tarea (p. ej. regar las plantas)" required maxlength="160">
+        <input name="responsable" placeholder="Responsable" maxlength="80">
+        <input name="fecha" type="date" aria-label="Fecha">
+        <button type="submit" class="primario">Añadir</button>
+      </form>
+      <div id="lista-tareas" class="lista">Cargando…</div>
+    </section>
+
+    <section id="recordatorios" class="tarjeta" aria-labelledby="recordatorios-titulo">
+      <h2 id="recordatorios-titulo">⏰ Recordatorios familiares</h2>
+      <p class="ayuda">Para medicación, citas o llamadas. Marca los días en los que toca.</p>
+      <form id="form-recordatorios" class="form-fila">
+        <input name="titulo" placeholder="Recordatorio" required maxlength="160">
+        <input name="hora" type="time" required aria-label="Hora">
+        <fieldset class="dias">
+          <legend>Días</legend>
+          <label><input type="checkbox" name="dia" value="0" checked> L</label>
+          <label><input type="checkbox" name="dia" value="1" checked> M</label>
+          <label><input type="checkbox" name="dia" value="2" checked> X</label>
+          <label><input type="checkbox" name="dia" value="3" checked> J</label>
+          <label><input type="checkbox" name="dia" value="4" checked> V</label>
+          <label><input type="checkbox" name="dia" value="5" checked> S</label>
+          <label><input type="checkbox" name="dia" value="6" checked> D</label>
+        </fieldset>
+        <button type="submit" class="primario">Añadir</button>
+      </form>
+      <div id="lista-recordatorios" class="lista">Cargando…</div>
+    </section>
+
+    <section id="notas" class="tarjeta" aria-labelledby="notas-titulo">
+      <h2 id="notas-titulo">📝 Notas de familia</h2>
+      <form id="form-notas">
+        <input name="titulo" placeholder="Título de la nota" required maxlength="160">
+        <textarea name="contenido" placeholder="Escribe la nota…" rows="3" maxlength="4000"></textarea>
+        <button type="submit" class="primario">Guardar nota</button>
+      </form>
+      <div id="lista-notas" class="lista">Cargando…</div>
+    </section>
+
+    <section id="contactos" class="tarjeta" aria-labelledby="contactos-titulo">
+      <h2 id="contactos-titulo">☎️ Contactos de emergencia</h2>
+      <div id="lista-contactos" class="rejilla">Cargando…</div>
+    </section>
+  </main>
+
+  <footer>
+    <p>CasaPanel Homelab · Hecho en casa, para casa · <span id="estado-conexion">conectando…</span></p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

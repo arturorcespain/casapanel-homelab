@@ -1,0 +1,12 @@
+.git
+.github
+.env
+config.json
+data/
+*.db
+__pycache__/
+*.py[cod]
+tests/
+docs/
+README.md
+CHANGELOG.md

@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "casapanel-homelab"
+version = "0.1.0"
+description = "Panel web familiar para un servidor doméstico: servicios, compra, tareas, recordatorios y notas. Solo biblioteca estándar de Python."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Arturo (arturorcespain)" }]
+keywords = ["homelab", "self-hosting", "panel", "familia", "sqlite"]
+dependencies = []
+
+[tool.setuptools]
+packages = ["app"]

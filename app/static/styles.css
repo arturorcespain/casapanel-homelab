@@ -1,0 +1,96 @@
+/* CasaPanel Homelab — estilos sin frameworks.
+   El modo accesible (body.accesible) sube el tamaño de letra, el contraste
+   y el tamaño de los botones para que padres y madres lo usen sin esfuerzo. */
+:root {
+  --fondo: #f4f6f8;
+  --tarjeta: #ffffff;
+  --texto: #1c2733;
+  --suave: #5b6b7a;
+  --borde: #d8e0e7;
+  --primario: #146c43;
+  --primario-texto: #ffffff;
+  --ok: #146c43;
+  --lento: #b7791f;
+  --mal: #b42318;
+  --radio: 14px;
+  --letra: 17px;
+}
+body.accesible {
+  --fondo: #ffffff;
+  --tarjeta: #ffffff;
+  --texto: #000000;
+  --suave: #222222;
+  --borde: #000000;
+  --primario: #003d99;
+  --letra: 22px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto; max-width: 1080px; padding: 20px 16px 48px;
+  background: var(--fondo); color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: var(--letra); line-height: 1.5;
+}
+.cabecera { display: flex; flex-wrap: wrap; gap: 16px; align-items: start; justify-content: space-between; }
+.cabecera h1 { margin: 0; font-size: 2.1em; }
+.subtitulo { color: var(--suave); margin: 4px 0 0; }
+.cabecera-acciones { display: flex; gap: 10px; flex-wrap: wrap; }
+button, .nav-rapida a {
+  font: inherit; cursor: pointer; border: 2px solid var(--borde);
+  background: var(--tarjeta); color: var(--texto);
+  border-radius: 10px; padding: 10px 18px; min-height: 48px;
+}
+body.accesible button, body.accesible .nav-rapida a { min-height: 64px; padding: 14px 24px; font-weight: 700; }
+button:hover, .nav-rapida a:hover { border-color: var(--primario); }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--primario); outline-offset: 2px;
+}
+button.primario { background: var(--primario); color: var(--primario-texto); border-color: var(--primario); }
+button.grande { width: 100%; font-size: 1.15em; }
+.nav-rapida { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+.nav-rapida a { text-decoration: none; display: inline-flex; align-items: center; }
+.tarjeta {
+  background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: var(--radio); padding: 20px; margin: 18px 0;
+}
+body.accesible .tarjeta { border-width: 2px; }
+.tarjeta h2 { margin-top: 0; }
+.seccion-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.servicio, .contacto { border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; }
+.servicio h3, .contacto h3 { margin: 0 0 6px; }
+.servicio p, .contacto p { margin: 4px 0; color: var(--suave); }
+.estado { font-weight: 700; }
+.estado.online { color: var(--ok); }
+.estado.lento { color: var(--lento); }
+.estado.offline { color: var(--mal); }
+.estado.desconocido { color: var(--suave); }
+.metricas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.metrica { border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px 16px; min-width: 150px; }
+.metrica strong { display: block; font-size: 1.35em; }
+.lista { display: grid; gap: 10px; margin: 14px 0; }
+.fila {
+  display: flex; gap: 12px; align-items: center; justify-content: space-between;
+  border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px 16px;
+}
+.fila .detalle { color: var(--suave); }
+.fila.hecho .titulo { text-decoration: line-through; color: var(--suave); }
+.fila-acciones { display: flex; gap: 8px; flex-shrink: 0; }
+.form-fila { display: flex; flex-wrap: wrap; gap: 10px; }
+input, textarea {
+  font: inherit; color: var(--texto); background: var(--tarjeta);
+  border: 2px solid var(--borde); border-radius: 10px; padding: 10px 14px; min-height: 48px;
+}
+body.accesible input, body.accesible textarea { min-height: 64px; }
+.form-fila input { flex: 1 1 160px; }
+#form-notas { display: grid; gap: 10px; }
+.dias { border: 1px solid var(--borde); border-radius: 10px; display: flex; gap: 8px; align-items: center; }
+.dias input { min-height: auto; width: 22px; height: 22px; }
+.ayuda { color: var(--suave); }
+.error { color: var(--mal); font-weight: 700; }
+.oculto { display: none !important; }
+footer { color: var(--suave); text-align: center; margin-top: 28px; }
+@media (max-width: 640px) {
+  .fila { flex-direction: column; align-items: stretch; }
+  .fila-acciones button { flex: 1; }
+}

@@ -1,0 +1,25 @@
+# CasaPanel Homelab — arranque con Docker Compose.
+# Copia .env.example a .env, ajusta los valores y ejecuta: docker compose up -d
+services:
+  casapanel:
+    build: .
+    container_name: casapanel
+    restart: unless-stopped
+    ports:
+      # Puerto en el host configurable; el contenedor siempre escucha en 8080.
+      # Consejo: deja el panel solo en la red local o tras Zoraxy (ver docs/zoraxy.md).
+      - "${CASAPANEL_PUERTO_HOST:-8080}:8080"
+    environment:
+      CASAPANEL_PIN: "${CASAPANEL_PIN:-}"
+      CASAPANEL_CHECK_INTERVAL: "${CASAPANEL_CHECK_INTERVAL:-60}"
+      CASAPANEL_CHECK_TIMEOUT: "${CASAPANEL_CHECK_TIMEOUT:-5}"
+      CASAPANEL_SLOW_MS: "${CASAPANEL_SLOW_MS:-1500}"
+      CASAPANEL_SEED_DEMO: "${CASAPANEL_SEED_DEMO:-1}"
+      # Si montas tu config privada, descomenta también el volumen de abajo:
+      # CASAPANEL_CONFIG: /config/config.json
+    volumes:
+      - casapanel-data:/data
+      # - ./config.json:/config/config.json:ro
+
+volumes:
+  casapanel-data:

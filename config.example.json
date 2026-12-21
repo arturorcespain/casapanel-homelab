@@ -1,0 +1,57 @@
+{
+    "contactos": [
+        {
+            "nombre": "Emergencias",
+            "nota": "N\u00famero general de emergencias en Espa\u00f1a",
+            "telefono": "112"
+        },
+        {
+            "nombre": "Centro de salud (ejemplo)",
+            "nota": "Sustituye por el tel\u00e9fono real en tu config privada",
+            "telefono": "900 000 000"
+        },
+        {
+            "nombre": "Familiar de contacto (ejemplo)",
+            "nota": "Sustituye por un contacto real en tu config privada",
+            "telefono": "600 000 000"
+        }
+    ],
+    "servicios": [
+        {
+            "descripcion": "Archivos y fotos de la familia",
+            "icono": "\u2601\ufe0f",
+            "nombre": "Nextcloud",
+            "url": "https://nextcloud.tudominio.example"
+        },
+        {
+            "descripcion": "Copia de seguridad de fotos del m\u00f3vil",
+            "icono": "\ud83d\uddbc\ufe0f",
+            "nombre": "Immich",
+            "url": "https://immich.tudominio.example"
+        },
+        {
+            "descripcion": "Bloqueo de anuncios y DNS local",
+            "icono": "\ud83d\udee1\ufe0f",
+            "nombre": "AdGuard Home",
+            "url": "https://adguard.tudominio.example"
+        },
+        {
+            "descripcion": "Pel\u00edculas y series en casa",
+            "icono": "\ud83c\udfac",
+            "nombre": "Plex",
+            "url": "https://plex.tudominio.example"
+        },
+        {
+            "descripcion": "Repositorios Git privados",
+            "icono": "\ud83e\uddd1\u200d\ud83d\udcbb",
+            "nombre": "Gitea",
+            "url": "https://gitea.tudominio.example"
+        },
+        {
+            "descripcion": "Proxy inverso y acceso seguro",
+            "icono": "\ud83d\udd00",
+            "nombre": "Zoraxy",
+            "url": "https://zoraxy.tudominio.example"
+        }
+    ]
+}
