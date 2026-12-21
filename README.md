@@ -25,7 +25,7 @@ Sin dependencias externas: **solo Python 3.11+ (biblioteca estándar) + SQLite +
 
 <p align="center"><em>La compra en tablet: raíl lateral de aplicaciones y productos agrupados por categoría con casillas táctiles grandes.</em></p>
 
-> ¿Quieres probarla sin instalar nada? Abre el panel con `?demo=1` o genera la [demo estática](#-modo-demo-enseñarla-sin-instalar) y compártela con la familia.
+> 🧪 **[Demo en vivo](https://arturorcespain.github.io/casapanel-homelab/docs/demo/)** — pruébala sin instalar nada, con datos de ejemplo. También puedes abrir tu panel con `?demo=1` o generar la [demo estática](#-modo-demo-enseñarla-sin-instalar) y compartirla con la familia.
 
 ---
 
