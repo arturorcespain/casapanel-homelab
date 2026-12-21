@@ -1656,7 +1656,13 @@ const ACCIONES = {
     toast("Sesión cerrada. ¡Hasta luego!");
   },
   "borrar-usuario": async (id, boton) => {
-    if (!confirm(`¿Borrar la cuenta de ${boton.dataset.nombre}? Lo que creó se queda en CasaPanel.`)) return;
+    if (boton.dataset.confirmado !== "1") {
+      boton.dataset.confirmado = "1";
+      const antes = boton.textContent;
+      boton.textContent = "¿Seguro? Toca otra vez";
+      setTimeout(() => { boton.dataset.confirmado = ""; boton.textContent = antes; }, 4000);
+      return;
+    }
     await borrar(`/api/usuarios/${id}`);
     toast("Cuenta borrada");
   },
@@ -1698,7 +1704,12 @@ const ACCIONES = {
     toast(boton.dataset.visible === "1" ? "Sección visible para todos" : "Sección oculta");
   },
   "borrar-seccion": async (id, boton) => {
-    if (!confirm(`¿Borrar la sección «${boton.dataset.nombre}» y todo lo que contiene?`)) return;
+    if (boton.dataset.confirmado !== "1") {
+      boton.dataset.confirmado = "1";
+      boton.textContent = "¿Seguro? Toca otra vez";
+      setTimeout(() => { boton.dataset.confirmado = ""; boton.textContent = "Borrar"; }, 4000);
+      return;
+    }
     await borrar(`/api/secciones/${id}`);
     toast("Sección borrada");
   },

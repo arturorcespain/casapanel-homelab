@@ -555,7 +555,7 @@ html.accesible .ayuda { font-size: 1.3rem; }
   .nav-movil-item {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem;
     min-height: 62px; border: none; background: transparent; cursor: pointer;
-    color: var(--texto-suave); text-decoration: none; font-size: .78rem; font-weight: 700;
+    color: var(--texto-suave); text-decoration: none; font-size: .68rem; letter-spacing: -.02em; font-weight: 700;
     border-radius: 16px; position: relative; padding: .3rem .1rem;
     min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   }
@@ -649,3 +649,8 @@ html.accesible .ayuda { font-size: 1.3rem; }
 .emoji-icono.grande { font-size: 2.6rem; }
 .emoji-opcion { font-size: 1.5rem; }
 .secciones-admin .nav-icono { background: var(--grad, var(--primario)); }
+
+/* Administrar en móvil: la fila se parte en dos líneas sin romper palabras */
+.secciones-admin .fila { flex-wrap: wrap; }
+.secciones-admin .fila-titulo { overflow-wrap: normal; word-break: keep-all; }
+.secciones-admin .fila-acciones { flex: 1 1 100%; justify-content: flex-start; }
