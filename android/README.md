@@ -63,7 +63,7 @@ clave, porque sin ella Android no deja actualizar encima y tus padres
 tendrían que desinstalar (perdiendo la sesión).
 
 Para una versión nueva: sube `versionCode` y `versionName` en
-`AndroidManifest.xml` (0.4.0 = 400; la siguiente podría ser 401 / 0.4.1),
+`AndroidManifest.xml` (0.5.0 = 500; la siguiente podría ser 501 / 0.5.1),
 compila y publica `dist/CasaPanel.apk` + `dist/version.json` en tu
 servidor. El esquema es `versionCode = mayor*10000 + menor*100 + parche`
 … o simplemente un número mayor que el anterior: lo único que importa es

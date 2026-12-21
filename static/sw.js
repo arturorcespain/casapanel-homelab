@@ -6,7 +6,7 @@
    de perfil nunca se cachean: los datos siempre vienen frescos. */
 "use strict";
 
-const CACHE = "casapanel-shell-v0.4.0";
+const CACHE = "casapanel-shell-v0.5.0";
 const SHELL = [
   "/",
   "/static/styles.css",

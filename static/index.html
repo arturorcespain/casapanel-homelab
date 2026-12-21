@@ -13,7 +13,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon-192.png">
-  <link rel="stylesheet" href="/static/styles.css?v=0.4.0">
+  <link rel="stylesheet" href="/static/styles.css?v=0.5.0">
   <script>
     /* Aplica tema y modo accesible antes de pintar: sin parpadeos. */
     (function () {
@@ -52,7 +52,17 @@
           </span>
           <strong>CasaPanel</strong>
         </a>
+        <form id="form-buscar-cabecera" class="buscar-cabecera" role="search">
+          <label class="sr-solo" for="buscar-cabecera">Buscar en casa</label>
+          <input id="buscar-cabecera" type="search" placeholder="🔎 Buscar en casa…" autocomplete="off">
+        </form>
         <span class="barra-espacio"></span>
+        <a id="btn-buscar" class="btn-icono" href="#/buscar" aria-label="Buscar en casa" title="Buscar en casa">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg>
+        </a>
+        <button id="btn-anadir" class="btn-icono btn-anadir" type="button" aria-haspopup="dialog" title="Añadir algo rápido">
+          <span aria-hidden="true" class="icono-mas">＋</span><span class="btn-etiqueta">Añadir</span>
+        </button>
         <button id="btn-accesible" class="btn-icono btn-texto" type="button" aria-pressed="false" title="Letra grande y alto contraste">
           <span aria-hidden="true" class="icono-aa">Aa</span><span class="btn-etiqueta">Letra grande</span>
         </button>
@@ -96,11 +106,22 @@
     </div>
   </div>
 
+  <!-- Hoja «Añadir rápido»: crear sin salir de la página -->
+  <div id="hoja-anadir" class="hoja oculto" role="dialog" aria-modal="true" aria-labelledby="anadir-titulo">
+    <button class="hoja-fondo" type="button" data-cerrar-anadir aria-label="Cerrar"></button>
+    <div class="hoja-panel">
+      <div class="hoja-asa" aria-hidden="true"></div>
+      <h2 id="anadir-titulo">＋ Añadir</h2>
+      <div id="anadir-contenido"></div>
+      <button class="btn suave ancho" type="button" data-cerrar-anadir>Cerrar</button>
+    </div>
+  </div>
+
   <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
 
   <noscript>
     <p style="padding:2rem;font-family:sans-serif">CasaPanel necesita JavaScript para funcionar. Actívalo en tu navegador, por favor.</p>
   </noscript>
-  <script src="/static/app.js?v=0.4.0" defer></script>
+  <script src="/static/app.js?v=0.5.0" defer></script>
 </body>
 </html>

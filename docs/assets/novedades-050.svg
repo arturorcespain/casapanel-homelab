@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" font-family="system-ui,sans-serif">
+<rect width="900" height="620" rx="24" fill="#fff"/>
+<rect width="210" height="620" fill="#f7f9fd"/>
+<text x="24" y="48" font-size="22" font-weight="800" fill="#172033">🏠 CasaPanel</text>
+<text x="24" y="110" font-size="17" fill="#172033">🏠 Inicio</text>
+<text x="24" y="156" font-size="17" fill="#172033">🛒 Compra</text>
+<text x="24" y="202" font-size="17" fill="#172033">✅ Tareas</text>
+<text x="24" y="248" font-size="17" fill="#172033">🎂 Cumpleaños</text>
+<text x="24" y="294" font-size="17" fill="#172033">🛠️ Administrar</text>
+<rect x="240" y="34" width="400" height="46" rx="23" fill="#f3f5fb" stroke="#dfe6f2"/>
+<text x="262" y="64" font-size="16" fill="#55647c">🔎 Buscar en casa…</text>
+<rect x="656" y="34" width="204" height="46" rx="23" fill="#6366f1"/>
+<text x="758" y="64" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">＋ Añadir</text>
+<text x="240" y="128" font-size="24" font-weight="800" fill="#172033">Mueve y edita todo</text>
+<g font-size="16" fill="#172033">
+<rect x="240" y="146" width="620" height="64" rx="16" fill="#fff" stroke="#dfe6f2"/>
+<text x="262" y="186" font-size="20" fill="#98a4ba">≡</text>
+<text x="300" y="186">⭐ Leche · 2</text>
+<text x="700" y="186" fill="#55647c">↑ ↓ ⧉ ✏️</text>
+<rect x="240" y="222" width="620" height="64" rx="16" fill="#fff" stroke="#dfe6f2"/>
+<text x="262" y="262" font-size="20" fill="#98a4ba">≡</text>
+<text x="300" y="262">🔴 Fregar la cocina · se repite cada día</text>
+<text x="700" y="262" fill="#55647c">↑ ↓ ⧉ ✏️</text>
+</g>
+<rect x="240" y="312" width="300" height="128" rx="18" fill="#fff7ed" stroke="#fed7aa"/>
+<text x="262" y="348" font-size="18" font-weight="800" fill="#172033">🎂 Días especiales</text>
+<text x="262" y="382" font-size="16" fill="#55647c">Cumpleaños de la abuela</text>
+<text x="262" y="412" font-size="20" font-weight="800" fill="#ea580c">¡Hoy! 🎉</text>
+<rect x="560" y="312" width="300" height="128" rx="18" fill="#fdf2f8" stroke="#fbcfe8"/>
+<text x="582" y="348" font-size="18" font-weight="800" fill="#172033">🍽️ ¿Quién friega hoy?</text>
+<circle cx="606" cy="396" r="20" fill="#ec4899"/>
+<text x="606" y="404" font-size="18" font-weight="800" fill="#fff" text-anchor="middle">M</text>
+<text x="638" y="404" font-size="17" fill="#172033">¡Le toca a Mamá!</text>
+<rect x="240" y="464" width="620" height="112" rx="18" fill="#f3f5fb"/>
+<text x="262" y="500" font-size="17" font-weight="700" fill="#172033">💬 En casa, todo sabe mejor.</text>
+<text x="262" y="534" font-size="16" fill="#55647c">Frase del día, insignias, confeti al terminar…</text>
+</svg>

@@ -18,6 +18,7 @@ una pequeña red social de casa.
 ![Inicio con perfil y actividad de la familia](docs/assets/inicio-perfil.svg)
 ![La app en el móvil](docs/assets/app-movil.svg)
 ![Panel de administrador: crear secciones](docs/assets/administrar.svg)
+![Mover, buscar, días especiales y sorteo familiar](docs/assets/novedades-050.svg)
 ![Entrar con tu usuario](docs/assets/login.svg)
 
 ## ✨ Qué hace
@@ -30,14 +31,29 @@ una pequeña red social de casa.
   contraseña otra vez; solo al cerrar sesión o si el admin la restablece.
 - **🛒 Compra, ✅ Tareas, ⏰ Recordatorios, 📝 Notas, 👨‍👩‍👦 Familia y
   ❓ Ayuda**, cada cosa en su página con enlace propio (`#/recordatorios`
-  para guardar en la tablet de tus padres), edición, deshacer al borrar,
-  buscadores y «✓ Ya está hecho».
+  para guardar en la tablet de tus padres), edición de **cualquier campo**,
+  deshacer al borrar y «✓ Ya está hecho».
+- **≡ Mover y añadir de todo**: arrastra con el dedo o el ratón (o con
+  flechas ↑↓) la compra, las tareas, las notas, las secciones y tu Inicio;
+  botón **«＋ Añadir»** global, **buscador de toda la casa**, duplicar con
+  un toque y editar hasta la propia sección.
+- **Útiles de verdad**: tareas con prioridad, responsable con foto y
+  repetición diaria/semanal; compra con ⭐ habituales, cantidades +/− y
+  compartir la lista; recordatorios que se **posponen** 10 min o 1 h y
+  vista de la semana; notas con color y **foto adjunta**; Inicio y color
+  de acento **a tu manera** en cada cuenta.
+- **Caprichos de casa** 🎉: confeti al terminar las tareas o la compra
+  (nunca con movimiento reducido ni letra grande), sorteo «¿Quién friega
+  hoy?», **días especiales** con cuenta atrás (plantilla 🎂 en
+  Administrar), frase del día editable e insignias familiares en tu
+  perfil.
 - **🏷️ «Creado por» con avatar** en cada tarjeta compartida y
   **Actividad de la familia** en Inicio: quién añadió o terminó qué.
 - **🛠️ Administrar** (solo admin): personas de la casa, **secciones nuevas
   sin tocar código** (nombre, icono, color y cómo funciona: lista con
   casillas, notas, recordatorios con hora o contactos con llamada),
-  ocultar/reordenar secciones, comprobar actualizaciones y copia de
+  ocultar/reordenar/editar secciones, frase del día, comprobar
+  actualizaciones y copia de
   seguridad. Al guardar, la sección aparece al instante para todos.
 - **📱 Para tus padres, app Android** con icono y sin barra de navegador,
   que **se actualiza sola** avisando en pantalla cuando publicas una APK
@@ -150,6 +166,9 @@ primera cuenta y el endpoint de actualización de la app.
 | GET/PATCH | `/api/yo` · `/api/yo/foto` · `/api/yo/contrasena` | Tu perfil. |
 | GET/POST | `/api/usuarios` | Personas de la casa (crear: solo admin). |
 | GET | `/api/actividad` | Últimos movimientos de la familia. |
+| GET | `/api/buscar?q=` | Buscador global de la casa. |
+| POST | `/api/{recurso}/orden` · `/{id}/duplicar` | Reordenar arrastrando y duplicar. |
+| GET | `/api/insignias` · `/api/frase` | Insignias del perfil y frase del día. |
 | GET/POST | `/api/secciones` | Secciones (crear: solo admin). |
 | GET/POST | `/api/secciones/{slug}/items` | Elementos de una sección nueva. |
 | GET/POST/PATCH/DELETE | `/api/shopping` `/api/tasks` `/api/reminders` `/api/notes` `/api/contacts` | Lo de siempre, con «creado por». |

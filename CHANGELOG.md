@@ -4,6 +4,38 @@ Todos los cambios relevantes de CasaPanel Homelab se anotan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y el versionado es [semántico](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-12-21
+
+### Añadido
+- **Mover todo arrastrando** (asa ≡ con dedo o ratón, o flechas ↑↓):
+  compra, tareas, notas, contactos, elementos de sección, secciones en
+  Administrar y bloques de Inicio. El orden se guarda en la base de datos
+  y vale para toda la familia.
+- **Editar cualquier campo** y **duplicar** con un toque; editar también
+  la propia sección (nombre, icono, color, plantilla) y el perfil
+  completo (frase de saludo, color de acento, preferencias de Inicio).
+- **Botón «＋ Añadir» global** y **buscador de toda la casa** con avatar
+  de quién creó cada resultado.
+- **Tareas** con prioridad, responsable elegido entre las personas de la
+  casa y repetición diaria/semanal (al completarla nace la siguiente).
+- **Compra** con ⭐ habituales («Añadir habituales»), cantidades con
+  botones +/− y compartir la lista como texto.
+- **Recordatorios** que se posponen 10 minutos o 1 hora y vista de la
+  semana.
+- **Notas** con color editable y **foto adjunta** (reducida en el móvil,
+  validada en el servidor).
+- **Inicio personalizable por persona**: bloques visibles, orden de
+  tarjetas y color de acento propios, guardados en su cuenta.
+- **Caprichos**: confeti breve al completar las tareas o la compra
+  (respetando movimiento reducido y modo accesible), sorteo «¿Quién
+  friega hoy?», **días especiales** con cuenta atrás (plantilla 🎂
+  fechas en Administrar), frase del día editable por el admin e
+  insignias familiares en el perfil.
+- La copia de seguridad incluye ahora las secciones personalizadas y sus
+  elementos, además de todos los campos nuevos.
+- APK Android 0.5.0 (versionCode 500), firmada con la misma clave: se
+  actualiza encima sin perder sesión.
+
 ## [0.4.0] - 2026-12-21
 
 ### Añadido

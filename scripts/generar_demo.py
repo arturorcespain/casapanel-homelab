@@ -43,9 +43,9 @@ def generar(destino: Path) -> Path:
     html = html.replace('href="/manifest.webmanifest"', 'href="./manifest.webmanifest"')
     html = html.replace('href="/icon', 'href="./icon')
     html = html.replace(
-        '<script src="./app.js?v=0.4.0" defer></script>',
+        '<script src="./app.js?v=0.5.0" defer></script>',
         '<script>window.CASAPANEL_DEMO = true;</script>\n'
-        '  <script src="./app.js?v=0.4.0" defer></script>',
+        '  <script src="./app.js?v=0.5.0" defer></script>',
     )
     indice.write_text(html, encoding="utf-8")
 

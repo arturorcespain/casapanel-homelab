@@ -1,10 +1,14 @@
-//! CasaPanel Homelab 0.4.0 — servidor escrito en Rust.
+//! CasaPanel Homelab 0.5.0 — servidor escrito en Rust.
 //!
 //! Un solo binario nativo, rápido y con poca memoria, que sirve la interfaz
 //! web (iPhone/PWA y app Android comparten la misma) y la API JSON sobre
 //! SQLite. Cuentas por persona con foto, sesiones persistentes de 180 días
 //! con renovación deslizante, atribución «creado por», actividad de la
 //! familia, copia de seguridad y endpoint de actualización de la app.
+//! La 0.5.0 añade orden manual persistido, duplicar, buscador global,
+//! tareas con prioridad/responsable/repetición, compra habitual, notas con
+//! color y foto, recordatorios posponibles, secciones de fechas, perfil
+//! ampliado, insignias y frase del día.
 //!
 //! Dependencias mínimas: tiny_http, rusqlite (SQLite incluido), serde_json,
 //! sha2/hmac (PBKDF2 implementado y probado con vectores) y chrono.
@@ -264,7 +268,7 @@ fn migrar(conn: &Connection) {
             nombre TEXT NOT NULL, icono TEXT NOT NULL DEFAULT '🏠',
             color TEXT NOT NULL DEFAULT '#6366f1',
             plantilla TEXT NOT NULL DEFAULT 'lista'
-                CHECK(plantilla IN ('lista','notas','recordatorios','contactos','sistema')),
+                CHECK(plantilla IN ('lista','notas','recordatorios','contactos','fechas','sistema')),
             visible INTEGER NOT NULL DEFAULT 1, orden INTEGER NOT NULL DEFAULT 0,
             es_sistema INTEGER NOT NULL DEFAULT 0,
             creado_por INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -278,6 +282,8 @@ fn migrar(conn: &Connection) {
             creado_por INTEGER REFERENCES users(id) ON DELETE SET NULL,
             hecho_por INTEGER REFERENCES users(id) ON DELETE SET NULL,
             creado_en TEXT NOT NULL DEFAULT (datetime('now')));
+        CREATE TABLE IF NOT EXISTS settings (
+            clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
         DROP TABLE IF EXISTS service_status;
         ",
     )
@@ -305,6 +311,68 @@ fn migrar(conn: &Connection) {
             }
         }
     }
+    // Columnas de la 0.5.0 (idempotente; el orden antiguo se rellena con
+    // orden=id para conservar el orden que ya se veía).
+    let anadir = |tabla: &str, columna: &str, definicion: &str| -> bool {
+        if columnas(tabla).contains(&columna.to_string()) {
+            return false;
+        }
+        conn.execute(
+            &format!("ALTER TABLE {tabla} ADD COLUMN {columna} {definicion}"),
+            [],
+        )
+        .is_ok()
+    };
+    for tabla in ["shopping_items", "tasks", "notes", "contacts", "generic_items"] {
+        if anadir(tabla, "orden", "INTEGER NOT NULL DEFAULT 0") {
+            conn.execute(&format!("UPDATE {tabla} SET orden=id"), []).ok();
+        }
+    }
+    anadir("shopping_items", "favorito", "INTEGER NOT NULL DEFAULT 0");
+    anadir("tasks", "prioridad", "TEXT NOT NULL DEFAULT 'normal'");
+    anadir("tasks", "responsable_id",
+           "INTEGER REFERENCES users(id) ON DELETE SET NULL");
+    anadir("tasks", "repetir", "TEXT NOT NULL DEFAULT ''");
+    anadir("notes", "color", "TEXT NOT NULL DEFAULT ''");
+    anadir("notes", "foto", "BLOB");
+    anadir("notes", "foto_tipo", "TEXT");
+    anadir("reminders", "pospuesto_hasta", "TEXT");
+    anadir("generic_items", "fecha", "TEXT");
+    anadir("users", "frase", "TEXT NOT NULL DEFAULT ''");
+    anadir("users", "acento", "TEXT NOT NULL DEFAULT ''");
+    anadir("users", "preferencias", "TEXT NOT NULL DEFAULT '{}'");
+    // La plantilla «fechas» exige recrear sections si el CHECK antiguo no
+    // la incluye, preservando datos y la FK de generic_items.
+    let sql_sections: String = conn
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='sections'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or_default();
+    if !sql_sections.contains("'fechas'") {
+        conn.execute_batch(
+            "PRAGMA foreign_keys=OFF;
+             CREATE TABLE sections_nueva (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE,
+                nombre TEXT NOT NULL, icono TEXT NOT NULL DEFAULT '🏠',
+                color TEXT NOT NULL DEFAULT '#6366f1',
+                plantilla TEXT NOT NULL DEFAULT 'lista'
+                    CHECK(plantilla IN ('lista','notas','recordatorios','contactos','fechas','sistema')),
+                visible INTEGER NOT NULL DEFAULT 1, orden INTEGER NOT NULL DEFAULT 0,
+                es_sistema INTEGER NOT NULL DEFAULT 0,
+                creado_por INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                creado_en TEXT NOT NULL DEFAULT (datetime('now')));
+             INSERT INTO sections_nueva(id, slug, nombre, icono, color, plantilla,
+                                        visible, orden, es_sistema, creado_por, creado_en)
+                SELECT id, slug, nombre, icono, color, plantilla,
+                       visible, orden, es_sistema, creado_por, creado_en FROM sections;
+             DROP TABLE sections;
+             ALTER TABLE sections_nueva RENAME TO sections;
+             PRAGMA foreign_keys=ON;",
+        )
+        .expect("migración de sections a plantilla fechas");
+    }
     // Secciones de serie (se pueden ocultar/personalizar, no borrar).
     for (orden, slug, nombre, icono, color) in [
         (0, "inicio", "Inicio", "🏠", "#6366f1"),
@@ -323,7 +391,7 @@ fn migrar(conn: &Connection) {
         .ok();
     }
     conn.execute(
-        "INSERT INTO schema_info(clave, valor) VALUES('version', '3')
+        "INSERT INTO schema_info(clave, valor) VALUES('version', '4')
          ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor",
         [],
     )
@@ -545,7 +613,8 @@ impl App {
         if n == 0 {
             for (nombre, telefono, nota) in contactos {
                 let _ = db.execute(
-                    "INSERT INTO contacts(nombre, telefono, nota) VALUES(?,?,?)",
+                    "INSERT INTO contacts(nombre, telefono, nota, orden)
+                     VALUES(?,?,?, (SELECT COALESCE(MAX(orden),0)+1 FROM contacts))",
                     params![nombre, telefono, nota],
                 );
             }
@@ -572,7 +641,8 @@ impl App {
             ("Fruta de temporada", "", "Fruta y verdura"),
         ] {
             let _ = db.execute(
-                "INSERT INTO shopping_items(nombre, cantidad, categoria) VALUES(?,?,?)",
+                "INSERT INTO shopping_items(nombre, cantidad, categoria, orden)
+                 VALUES(?,?,?, (SELECT COALESCE(MAX(orden),0)+1 FROM shopping_items))",
                 params![n, c, cat],
             );
         }
@@ -581,7 +651,10 @@ impl App {
             ("Regar las plantas del balcón", ""),
             ("Ordenar el trastero", "Familia"),
         ] {
-            let _ = db.execute("INSERT INTO tasks(titulo, responsable) VALUES(?,?)", params![t, r]);
+            let _ = db.execute(
+                "INSERT INTO tasks(titulo, responsable, orden)
+                 VALUES(?,?, (SELECT COALESCE(MAX(orden),0)+1 FROM tasks))",
+                params![t, r]);
         }
         for (t, h, d, nota) in [
             ("Ejemplo: pastilla de la mañana", "09:00", "0,1,2,3,4,5,6", "Ejemplo genérico: edítalo o bórralo."),
@@ -594,7 +667,8 @@ impl App {
             );
         }
         let _ = db.execute(
-            "INSERT INTO notes(titulo, contenido, fijada) VALUES(?,?,1)",
+            "INSERT INTO notes(titulo, contenido, fijada, orden)
+             VALUES(?,?,1, (SELECT COALESCE(MAX(orden),0)+1 FROM notes))",
             params![
                 "Bienvenidos a CasaPanel",
                 "Este panel reúne la compra, las tareas, los recordatorios y las notas de casa. Activa el modo de letra grande con el botón «Letra grande» si te resulta más cómodo leerlo."
@@ -639,7 +713,7 @@ impl App {
     }
 
     fn presentar(&self, db: &Connection, tabla: &str, mut mapa: Map<String, Value>) -> Value {
-        for campo in ["comprado", "completada", "activo", "fijada", "hecho", "visible", "es_sistema"] {
+        for campo in ["comprado", "completada", "activo", "fijada", "hecho", "visible", "es_sistema", "favorito"] {
             if let Some(v) = mapa.get(campo) {
                 if let Some(n) = v.as_i64() {
                     mapa.insert(campo.into(), json!(n != 0));
@@ -657,6 +731,33 @@ impl App {
             let hoy = Local::now().format("%Y-%m-%d").to_string();
             let hecho = mapa.get("ultimo_hecho").and_then(|v| v.as_str()) == Some(hoy.as_str());
             mapa.insert("hecho_hoy".into(), json!(hecho));
+        }
+        if tabla == "notes" {
+            // Nunca volcar el BLOB en JSON: solo si hay foto y su URL.
+            let id = mapa.get("id").and_then(|v| v.as_i64()).unwrap_or(0);
+            let tiene_foto: bool = db
+                .query_row("SELECT (foto IS NOT NULL) FROM notes WHERE id=?",
+                           params![id], |r| r.get::<_, i64>(0))
+                .map(|n| n != 0)
+                .unwrap_or(false);
+            mapa.remove("foto");
+            mapa.remove("foto_tipo");
+            mapa.insert("tiene_foto".into(), json!(tiene_foto));
+            mapa.insert(
+                "foto_url".into(),
+                if tiene_foto { json!(format!("/api/notes/{id}/foto")) } else { Value::Null },
+            );
+        }
+        if tabla == "tasks" {
+            let nombre = mapa
+                .get("responsable_id")
+                .and_then(|v| v.as_i64())
+                .and_then(|uid| {
+                    db.query_row("SELECT nombre FROM users WHERE id=?", params![uid],
+                                 |r| r.get::<_, String>(0))
+                        .optional().ok().flatten()
+                });
+            mapa.insert("responsable_nombre".into(), json!(nombre));
         }
         // Atribución: quién lo creó y quién lo marcó hecho («Casa» si es de
         // antes de que hubiera cuentas).
@@ -726,6 +827,78 @@ impl App {
     }
 }
 
+impl App {
+    /// Siguiente orden libre al final de una tabla (o de una sección).
+    fn siguiente_orden(&self, db: &Connection, tabla: &str, seccion_id: Option<i64>) -> i64 {
+        match seccion_id {
+            Some(sid) => db.query_row(
+                &format!("SELECT COALESCE(MAX(orden),0)+1 FROM {tabla} WHERE section_id=?"),
+                params![sid], |r| r.get(0)).unwrap_or(1),
+            None => db.query_row(
+                &format!("SELECT COALESCE(MAX(orden),0)+1 FROM {tabla}"),
+                [], |r| r.get(0)).unwrap_or(1),
+        }
+    }
+
+    /// Valida {ids:[...]}: array de enteros sin repetir.
+    fn ids_de_orden(&self, body: &Map<String, Value>) -> Resultado<Vec<i64>> {
+        solo_campos(body, &["ids"])?;
+        let lista = body.get("ids").and_then(|v| v.as_array())
+            .ok_or_else(|| ErrorApi::mal("Envía la lista «ids» con el nuevo orden."))?;
+        let mut ids: Vec<i64> = Vec::new();
+        for v in lista {
+            match v.as_i64() {
+                Some(id) => {
+                    if !ids.contains(&id) {
+                        ids.push(id);
+                    }
+                }
+                None => return Err(ErrorApi::mal("Los ids del orden deben ser números enteros.")),
+            }
+        }
+        Ok(ids)
+    }
+
+    /// Aplica orden 1..n; todos los ids deben existir (en su sección si viene).
+    fn aplicar_orden(
+        &self,
+        db: &Connection,
+        tabla: &str,
+        ids: &[i64],
+        seccion_id: Option<i64>,
+    ) -> Resultado<()> {
+        for id in ids {
+            let existe: bool = match seccion_id {
+                Some(sid) => db.query_row(
+                    &format!("SELECT COUNT(*) FROM {tabla} WHERE id=? AND section_id=?"),
+                    params![id, sid], |r| r.get::<_, i64>(0)).unwrap_or(0) > 0,
+                None => db.query_row(
+                    &format!("SELECT COUNT(*) FROM {tabla} WHERE id=?"),
+                    params![id], |r| r.get::<_, i64>(0)).unwrap_or(0) > 0,
+            };
+            if !existe {
+                return Err(ErrorApi::no_encontrado());
+            }
+        }
+        for (i, id) in ids.iter().enumerate() {
+            let _ = db.execute(
+                &format!("UPDATE {tabla} SET orden=? WHERE id=?"),
+                params![(i + 1) as i64, id],
+            );
+        }
+        Ok(())
+    }
+
+    fn listar_genericos(&self, db: &Connection, seccion_id: i64) -> Vec<Value> {
+        let mut stmt = db.prepare(
+            "SELECT id FROM generic_items WHERE section_id=? ORDER BY orden ASC, id ASC")
+            .unwrap();
+        let ids: Vec<i64> = stmt.query_map(params![seccion_id], |r| r.get(0))
+            .map(|f| f.filter_map(|x| x.ok()).collect()).unwrap_or_default();
+        ids.iter().filter_map(|id| self.item_generico(db, *id).ok()).collect()
+    }
+}
+
 fn valor_sql_json(valor: rusqlite::types::Value) -> Value {
     use rusqlite::types::Value as V;
     match valor {
@@ -785,7 +958,8 @@ fn validar_color(color: &str) -> Resultado<String> {
 impl App {
     fn usuario_publico(&self, db: &Connection, id: i64) -> Resultado<Value> {
         db.query_row(
-            "SELECT id, nombre, usuario, rol, color, (foto IS NOT NULL), creado_en
+            "SELECT id, nombre, usuario, rol, color, (foto IS NOT NULL), creado_en,
+                    frase, acento, preferencias
              FROM users WHERE id=?",
             params![id],
             |r| {
@@ -800,6 +974,13 @@ impl App {
                     "tiene_foto": tiene_foto,
                     "foto_url": if tiene_foto { json!(format!("/api/usuarios/{uid}/foto")) } else { Value::Null },
                     "creado_en": r.get::<_, String>(6)?,
+                    "frase": r.get::<_, String>(7).unwrap_or_default(),
+                    "acento": r.get::<_, String>(8).unwrap_or_default(),
+                    "preferencias": serde_json::from_str::<Value>(
+                            &r.get::<_, String>(9).unwrap_or_else(|_| "{}".into()))
+                        .ok()
+                        .filter(|v| v.is_object())
+                        .unwrap_or_else(|| json!({})),
                 }))
             },
         )
@@ -917,16 +1098,19 @@ struct Recurso {
     campos: &'static [&'static str],
 }
 const RECURSOS: &[Recurso] = &[
-    Recurso { ruta: "shopping", tabla: "shopping_items", orden: "comprado ASC, categoria ASC, id ASC",
-              campos: &["nombre", "cantidad", "categoria", "comprado"] },
+    Recurso { ruta: "shopping", tabla: "shopping_items",
+              orden: "comprado ASC, orden ASC, id ASC",
+              campos: &["nombre", "cantidad", "categoria", "comprado", "favorito"] },
     Recurso { ruta: "tasks", tabla: "tasks",
-              orden: "completada ASC, CASE WHEN fecha IS NULL THEN 1 ELSE 0 END, fecha ASC, id ASC",
-              campos: &["titulo", "responsable", "fecha", "completada"] },
+              orden: "completada ASC, orden ASC, id ASC",
+              campos: &["titulo", "responsable", "fecha", "completada",
+                        "prioridad", "responsable_id", "repetir"] },
     Recurso { ruta: "reminders", tabla: "reminders", orden: "hora ASC, id ASC",
               campos: &["titulo", "hora", "dias", "nota", "activo"] },
-    Recurso { ruta: "notes", tabla: "notes", orden: "fijada DESC, actualizado_en DESC, id DESC",
-              campos: &["titulo", "contenido", "fijada"] },
-    Recurso { ruta: "contacts", tabla: "contacts", orden: "id ASC",
+    Recurso { ruta: "notes", tabla: "notes",
+              orden: "fijada DESC, orden ASC, id ASC",
+              campos: &["titulo", "contenido", "fijada", "color"] },
+    Recurso { ruta: "contacts", tabla: "contacts", orden: "orden ASC, id ASC",
               campos: &["nombre", "telefono", "nota"] },
 ];
 fn recurso(ruta: &str) -> Option<&'static Recurso> {
@@ -962,6 +1146,7 @@ impl App {
                 let categoria = texto(b, "categoria", 60, false)?;
                 salida.insert("categoria".into(), json!(if categoria.is_empty() { "General".into() } else { categoria }));
                 salida.insert("comprado".into(), json!(booleano(b, "comprado", false)?));
+                salida.insert("favorito".into(), json!(booleano(b, "favorito", false)?));
             }
             "tasks" => {
                 salida.insert("titulo".into(), json!(texto(b, "titulo", 160, true)?));
@@ -972,6 +1157,33 @@ impl App {
                 };
                 salida.insert("fecha".into(), json!(fecha));
                 salida.insert("completada".into(), json!(booleano(b, "completada", false)?));
+                let prioridad = match b.get("prioridad") {
+                    None | Some(Value::Null) => "normal".to_string(),
+                    Some(Value::String(p)) if ["alta", "normal", "baja"].contains(&p.as_str()) => {
+                        p.clone()
+                    }
+                    _ => return Err(ErrorApi::mal(
+                        "La prioridad debe ser «alta», «normal» o «baja».")),
+                };
+                salida.insert("prioridad".into(), json!(prioridad));
+                let responsable_id = match b.get("responsable_id") {
+                    None | Some(Value::Null) => Value::Null,
+                    Some(v) => match v.as_i64() {
+                        Some(id) if id > 0 => json!(id),
+                        _ => return Err(ErrorApi::mal(
+                            "El responsable debe ser una persona de la familia.")),
+                    },
+                };
+                salida.insert("responsable_id".into(), responsable_id);
+                let repetir = match b.get("repetir") {
+                    None | Some(Value::Null) => String::new(),
+                    Some(Value::String(r)) if ["", "diaria", "semanal"].contains(&r.as_str()) => {
+                        r.clone()
+                    }
+                    _ => return Err(ErrorApi::mal(
+                        "La repetición debe ser «diaria», «semanal» o ninguna.")),
+                };
+                salida.insert("repetir".into(), json!(repetir));
             }
             "reminders" => {
                 salida.insert("titulo".into(), json!(texto(b, "titulo", 160, true)?));
@@ -984,6 +1196,12 @@ impl App {
                 salida.insert("titulo".into(), json!(texto(b, "titulo", 160, true)?));
                 salida.insert("contenido".into(), json!(texto(b, "contenido", 4000, false)?));
                 salida.insert("fijada".into(), json!(booleano(b, "fijada", false)?));
+                let color = texto(b, "color", 7, false)?.to_lowercase();
+                if !color.is_empty() && !COLORES.contains(&color.as_str()) {
+                    return Err(ErrorApi::mal(
+                        "El color de la nota debe ser uno de la paleta o ninguno."));
+                }
+                salida.insert("color".into(), json!(color));
             }
             "contacts" => {
                 salida.insert("nombre".into(), json!(texto(b, "nombre", 80, true)?));
@@ -996,25 +1214,32 @@ impl App {
     }
 
     fn crear_recurso(&self, db: &Connection, rec: &Recurso, datos: &Map<String, Value>, actor: i64) -> Resultado<Value> {
+        let orden = self.siguiente_orden(db, rec.tabla, None);
         let id = match rec.ruta {
             "shopping" => {
                 let comprado = datos["comprado"].as_bool().unwrap_or(false);
                 db.execute(
-                    "INSERT INTO shopping_items(nombre, cantidad, categoria, comprado, comprado_en, creado_por, hecho_por)
-                     VALUES(?,?,?,?, CASE WHEN ?=1 THEN datetime('now') END, ?, CASE WHEN ?=1 THEN ? END)",
+                    "INSERT INTO shopping_items(nombre, cantidad, categoria, comprado, comprado_en, creado_por, hecho_por, favorito, orden)
+                     VALUES(?,?,?,?, CASE WHEN ?=1 THEN datetime('now') END, ?, CASE WHEN ?=1 THEN ? END, ?, ?)",
                     params![datos["nombre"].as_str(), datos["cantidad"].as_str(),
                             datos["categoria"].as_str(), comprado as i64, comprado as i64,
-                            actor, comprado as i64, actor],
+                            actor, comprado as i64, actor,
+                            datos.get("favorito").and_then(|v| v.as_bool()).unwrap_or(false) as i64,
+                            orden],
                 )
             }
             "tasks" => {
                 let hecha = datos["completada"].as_bool().unwrap_or(false);
                 db.execute(
-                    "INSERT INTO tasks(titulo, responsable, fecha, completada, completada_en, creado_por, hecho_por)
-                     VALUES(?,?,?,?, CASE WHEN ?=1 THEN datetime('now') END, ?, CASE WHEN ?=1 THEN ? END)",
+                    "INSERT INTO tasks(titulo, responsable, fecha, completada, completada_en, creado_por, hecho_por, prioridad, responsable_id, repetir, orden)
+                     VALUES(?,?,?,?, CASE WHEN ?=1 THEN datetime('now') END, ?, CASE WHEN ?=1 THEN ? END, ?, ?, ?, ?)",
                     params![datos["titulo"].as_str(), datos["responsable"].as_str(),
                             datos["fecha"].as_str(), hecha as i64, hecha as i64,
-                            actor, hecha as i64, actor],
+                            actor, hecha as i64, actor,
+                            datos.get("prioridad").and_then(|v| v.as_str()).unwrap_or("normal"),
+                            datos.get("responsable_id").and_then(|v| v.as_i64()),
+                            datos.get("repetir").and_then(|v| v.as_str()).unwrap_or(""),
+                            orden],
                 )
             }
             "reminders" => {
@@ -1027,14 +1252,16 @@ impl App {
                 )
             }
             "notes" => db.execute(
-                "INSERT INTO notes(titulo, contenido, fijada, creado_por) VALUES(?,?,?,?)",
+                "INSERT INTO notes(titulo, contenido, fijada, creado_por, color, orden)
+                 VALUES(?,?,?,?,?,?)",
                 params![datos["titulo"].as_str(), datos["contenido"].as_str(),
-                        datos["fijada"].as_bool().unwrap_or(false) as i64, actor],
+                        datos["fijada"].as_bool().unwrap_or(false) as i64, actor,
+                        datos.get("color").and_then(|v| v.as_str()).unwrap_or(""), orden],
             ),
             "contacts" => db.execute(
-                "INSERT INTO contacts(nombre, telefono, nota, creado_por) VALUES(?,?,?,?)",
+                "INSERT INTO contacts(nombre, telefono, nota, creado_por, orden) VALUES(?,?,?,?,?)",
                 params![datos["nombre"].as_str(), datos["telefono"].as_str(),
-                        datos["nota"].as_str(), actor],
+                        datos["nota"].as_str(), actor, orden],
             ),
             _ => return Err(ErrorApi::no_encontrado()),
         }
@@ -1055,23 +1282,28 @@ impl App {
             "shopping" => {
                 let comprado = datos["comprado"].as_bool().unwrap_or(false);
                 db.execute(
-                    "UPDATE shopping_items SET nombre=?, cantidad=?, categoria=?, comprado=?,
+                    "UPDATE shopping_items SET nombre=?, cantidad=?, categoria=?, comprado=?, favorito=?,
                      comprado_en=CASE WHEN ?=1 THEN COALESCE(comprado_en, datetime('now')) ELSE NULL END,
                      hecho_por=CASE WHEN ?=1 THEN COALESCE(hecho_por, ?) ELSE NULL END WHERE id=?",
                     params![datos["nombre"].as_str(), datos["cantidad"].as_str(),
-                            datos["categoria"].as_str(), comprado as i64, comprado as i64,
-                            comprado as i64, actor, id],
+                            datos["categoria"].as_str(), comprado as i64,
+                            datos.get("favorito").and_then(|v| v.as_bool()).unwrap_or(false) as i64,
+                            comprado as i64, comprado as i64, actor, id],
                 )
             }
             "tasks" => {
                 let hecha = datos["completada"].as_bool().unwrap_or(false);
                 db.execute(
                     "UPDATE tasks SET titulo=?, responsable=?, fecha=?, completada=?,
+                     prioridad=?, responsable_id=?, repetir=?,
                      completada_en=CASE WHEN ?=1 THEN COALESCE(completada_en, datetime('now')) ELSE NULL END,
                      hecho_por=CASE WHEN ?=1 THEN COALESCE(hecho_por, ?) ELSE NULL END WHERE id=?",
                     params![datos["titulo"].as_str(), datos["responsable"].as_str(),
-                            datos["fecha"].as_str(), hecha as i64, hecha as i64,
-                            hecha as i64, actor, id],
+                            datos["fecha"].as_str(), hecha as i64,
+                            datos.get("prioridad").and_then(|v| v.as_str()).unwrap_or("normal"),
+                            datos.get("responsable_id").and_then(|v| v.as_i64()),
+                            datos.get("repetir").and_then(|v| v.as_str()).unwrap_or(""),
+                            hecha as i64, hecha as i64, actor, id],
                 )
             }
             "reminders" => {
@@ -1084,9 +1316,11 @@ impl App {
                 )
             }
             "notes" => db.execute(
-                "UPDATE notes SET titulo=?, contenido=?, fijada=?, actualizado_en=datetime('now') WHERE id=?",
+                "UPDATE notes SET titulo=?, contenido=?, fijada=?, color=?,
+                 actualizado_en=datetime('now') WHERE id=?",
                 params![datos["titulo"].as_str(), datos["contenido"].as_str(),
-                        datos["fijada"].as_bool().unwrap_or(false) as i64, id],
+                        datos["fijada"].as_bool().unwrap_or(false) as i64,
+                        datos.get("color").and_then(|v| v.as_str()).unwrap_or(""), id],
             ),
             "contacts" => db.execute(
                 "UPDATE contacts SET nombre=?, telefono=?, nota=? WHERE id=?",
@@ -1100,6 +1334,20 @@ impl App {
     }
 }
 
+
+impl App {
+    fn comprobar_responsable(&self, db: &Connection, datos: &Map<String, Value>) -> Resultado<()> {
+        if let Some(uid) = datos.get("responsable_id").and_then(|v| v.as_i64()) {
+            let existe: bool = db.query_row(
+                "SELECT COUNT(*) FROM users WHERE id=?", params![uid],
+                |r| r.get::<_, i64>(0)).unwrap_or(0) > 0;
+            if !existe {
+                return Err(ErrorApi::mal("Esa persona responsable no existe en la familia."));
+            }
+        }
+        Ok(())
+    }
+}
 
 fn slug_unico(db: &Connection, nombre: &str) -> String {
     let mut base = String::new();
@@ -1136,7 +1384,7 @@ fn validar_item_generico(
     seccion: &Value,
     body: &Map<String, Value>,
     actual: Option<&Value>,
-) -> Resultado<(String, String, Option<String>, String)> {
+) -> Resultado<(String, String, Option<String>, String, Option<String>)> {
     let mut fusionado = Map::new();
     if let Some(obj) = actual.and_then(|a| a.as_object()) {
         for (k, v) in obj {
@@ -1159,7 +1407,14 @@ fn validar_item_generico(
     } else {
         String::new()
     };
-    Ok((titulo, detalle, hora, telefono))
+    let fecha = match fusionado.get("fecha") {
+        Some(v) => fecha_valida(v)?,
+        None => None,
+    };
+    if plantilla == "fechas" && fecha.is_none() {
+        return Err(ErrorApi::mal("Elige la fecha de ese día especial."));
+    }
+    Ok((titulo, detalle, hora, telefono, fecha))
 }
 
 fn texto_actividad(accion: &str, recurso: &str, item: &Value) -> String {
@@ -1182,6 +1437,11 @@ fn texto_actividad(accion: &str, recurso: &str, item: &Value) -> String {
         ("borrar", "reminders") => format!("borró el recordatorio «{nombre}»"),
         ("borrar", "notes") => format!("quitó la nota «{nombre}»"),
         ("borrar", "contacts") => format!("borró el contacto «{nombre}»"),
+        ("duplicar", "shopping") => format!("duplicó «{nombre}» en la compra"),
+        ("duplicar", "tasks") => format!("duplicó la tarea «{nombre}»"),
+        ("duplicar", "reminders") => format!("duplicó el recordatorio «{nombre}»"),
+        ("duplicar", "notes") => format!("duplicó la nota «{nombre}»"),
+        ("duplicar", "contacts") => format!("duplicó el contacto «{nombre}»"),
         _ => format!("{accion}: {nombre}"),
     }
 }
@@ -1202,6 +1462,29 @@ fn proximos(recordatorios: &[Value]) -> Vec<Value> {
             .map(|a| a.iter().filter_map(|d| d.as_i64()).collect())
             .unwrap_or_else(|| (0..7).collect());
         let hora = r.get("hora").and_then(|v| v.as_str()).unwrap_or("00:00");
+        // Pospuesto: aparece a la hora pospuesta y suprime la ocurrencia
+        // normal anterior a ese momento.
+        let pospuesto = r
+            .get("pospuesto_hasta")
+            .and_then(|v| v.as_str())
+            .and_then(|texto| {
+                chrono::NaiveDateTime::parse_from_str(texto, "%Y-%m-%d %H:%M").ok()
+            })
+            .and_then(|ingenuo| Local.from_local_datetime(&ingenuo).single())
+            .filter(|momento| *momento > ahora);
+        if let Some(momento) = pospuesto {
+            if momento <= limite {
+                salida.push(json!({
+                    "id": r.get("id"),
+                    "titulo": r.get("titulo"),
+                    "hora": momento.format("%H:%M").to_string(),
+                    "nota": r.get("nota").cloned().unwrap_or(json!("")),
+                    "cuando": "pospuesto",
+                    "fecha_hora": momento.format("%Y-%m-%dT%H:%M").to_string(),
+                    "en_minutos": (momento - ahora).num_minutes(),
+                }));
+            }
+        }
         let (h, m) = hora
             .split_once(':')
             .map(|(h, m)| (h.parse().unwrap_or(0), m.parse().unwrap_or(0)))
@@ -1221,7 +1504,9 @@ fn proximos(recordatorios: &[Value]) -> Vec<Value> {
                 continue;
             };
             let dia_semana = candidato.weekday().num_days_from_monday() as i64;
-            if dias.contains(&dia_semana) && candidato > ahora && candidato <= limite {
+            if dias.contains(&dia_semana) && candidato > ahora && candidato <= limite
+                && pospuesto.map(|m| candidato > m).unwrap_or(true)
+            {
                 let cuando = match offset {
                     0 => "hoy".to_string(),
                     1 => "mañana".to_string(),
@@ -1259,6 +1544,19 @@ impl App {
             "recordatorios": self.listar(db, "reminders", recurso("reminders").unwrap().orden),
             "notas": self.listar(db, "notes", recurso("notes").unwrap().orden),
             "contactos": self.listar(db, "contacts", recurso("contacts").unwrap().orden),
+            "secciones": self.listar_secciones(db).into_iter()
+                .filter(|sec| sec["es_sistema"].as_bool() != Some(true))
+                .map(|sec| {
+                    let sid = sec["id"].as_i64().unwrap_or(0);
+                    json!({
+                        "slug": sec["slug"], "nombre": sec["nombre"],
+                        "icono": sec["icono"], "color": sec["color"],
+                        "plantilla": sec["plantilla"], "visible": sec["visible"],
+                        "orden": sec["orden"],
+                        "items": self.listar_genericos(db, sid),
+                    })
+                })
+                .collect::<Vec<Value>>(),
         })
     }
 
@@ -1273,8 +1571,18 @@ impl App {
         }
         // Validar todo antes de tocar la BD real (en una temporal).
         let temporal = abrir_db(Path::new(":memory:"));
-        let listas = self.validar_copia(obj)?;
+        // Usuario de relleno para que las FK de la temporal acepten al actor.
+        let _ = temporal.execute(
+            "INSERT INTO users(id, nombre, usuario, contrasena_hash, rol)
+             VALUES(?, 'Importación', 'importacion', 'x', 'admin')
+             ON CONFLICT(id) DO NOTHING",
+            params![actor],
+        );
+        let (listas, secciones) = self.validar_copia(db, obj)?;
         self.volcar(&temporal, &listas, actor)?;
+        if let Some(secciones) = &secciones {
+            self.volcar_secciones(&temporal, secciones, actor)?;
+        }
         db.execute_batch("BEGIN").ok();
         let resultado = (|| -> Resultado<Value> {
             for tabla in ["shopping_items", "tasks", "reminders", "notes", "contacts"] {
@@ -1282,10 +1590,24 @@ impl App {
                     .map_err(|_| ErrorApi::mal("No se ha podido importar."))?;
             }
             self.volcar(db, &listas, actor)?;
+            let n_secciones = match &secciones {
+                // Copia vieja sin secciones: las actuales se quedan como están.
+                None => 0,
+                Some(secciones) => {
+                    db.execute(
+                        "DELETE FROM generic_items WHERE section_id IN
+                         (SELECT id FROM sections WHERE es_sistema=0)", [])
+                        .map_err(|_| ErrorApi::mal("No se ha podido importar."))?;
+                    db.execute("DELETE FROM sections WHERE es_sistema=0", [])
+                        .map_err(|_| ErrorApi::mal("No se ha podido importar."))?;
+                    self.volcar_secciones(db, secciones, actor)?;
+                    secciones.len()
+                }
+            };
             Ok(json!({
                 "compra": listas[0].1.len(), "tareas": listas[1].1.len(),
                 "recordatorios": listas[2].1.len(), "notas": listas[3].1.len(),
-                "contactos": listas[4].1.len(),
+                "contactos": listas[4].1.len(), "secciones": n_secciones,
             }))
         })();
         match resultado {
@@ -1302,8 +1624,12 @@ impl App {
 
     fn validar_copia(
         &self,
+        db: &Connection,
         obj: &Map<String, Value>,
-    ) -> Resultado<Vec<(&'static Recurso, Vec<Map<String, Value>>)>> {
+    ) -> Resultado<(
+        Vec<(&'static Recurso, Vec<Map<String, Value>>)>,
+        Option<Vec<(Map<String, Value>, Vec<Map<String, Value>>)>>,
+    )> {
         let claves = [
             ("compra", "shopping"),
             ("tareas", "tasks"),
@@ -1327,18 +1653,160 @@ impl App {
                 let item_obj = item.as_object().ok_or_else(|| {
                     ErrorApi::mal(format!("La copia tiene elementos no válidos en «{clave}»."))
                 })?;
-                // ultimo_hecho viaja en la copia de recordatorios.
+                // ultimo_hecho y pospuesto_hasta viajan en recordatorios;
+                // tiene_foto de notas es solo informativo y se ignora.
                 let mut datos = self.validar_recurso(ruta, item_obj, None)?;
                 if ruta == "reminders" {
                     if let Some(v) = item_obj.get("ultimo_hecho") {
                         datos.insert("ultimo_hecho".into(), json!(fecha_valida(v)?));
+                    }
+                    if let Some(v) = item_obj.get("pospuesto_hasta") {
+                        let pospuesto = match v {
+                            Value::Null => None,
+                            Value::String(t)
+                                if chrono::NaiveDateTime::parse_from_str(
+                                    t, "%Y-%m-%d %H:%M").is_ok() =>
+                            {
+                                Some(t.clone())
+                            }
+                            _ => return Err(ErrorApi::mal(
+                                "La copia tiene un recordatorio pospuesto no válido.")),
+                        };
+                        datos.insert("pospuesto_hasta".into(), json!(pospuesto));
+                    }
+                }
+                if ruta == "tasks" {
+                    // Un responsable que ya no existe se importa sin asignar.
+                    if let Some(uid) = datos.get("responsable_id").and_then(|v| v.as_i64()) {
+                        let existe: bool = db.query_row(
+                            "SELECT COUNT(*) FROM users WHERE id=?", params![uid],
+                            |r| r.get::<_, i64>(0)).unwrap_or(0) > 0;
+                        if !existe {
+                            datos.insert("responsable_id".into(), Value::Null);
+                        }
                     }
                 }
                 validados.push(datos);
             }
             listas.push((recurso(ruta).unwrap(), validados));
         }
-        Ok(listas)
+        // Secciones personalizadas (ausentes en copias viejas: None).
+        let secciones = match obj.get("secciones") {
+            None => None,
+            Some(Value::Array(lista)) if lista.len() <= 100 => {
+                let mut salida = Vec::new();
+                for sec in lista {
+                    let sec_obj = sec.as_object().ok_or_else(|| {
+                        ErrorApi::mal("La copia tiene secciones no válidas.")
+                    })?;
+                    let plantilla = sec_obj.get("plantilla")
+                        .and_then(|v| v.as_str()).unwrap_or("lista").to_string();
+                    if !["lista", "notas", "recordatorios", "contactos", "fechas"]
+                        .contains(&plantilla.as_str())
+                    {
+                        return Err(ErrorApi::mal(
+                            "La copia tiene una sección con plantilla no válida."));
+                    }
+                    let color = match sec_obj.get("color").and_then(|v| v.as_str()) {
+                        Some(c) if !c.is_empty() => validar_color(c)?,
+                        _ => "#6366f1".to_string(),
+                    };
+                    let icono = texto(sec_obj, "icono", 8, false)?;
+                    let mut datos_sec = Map::new();
+                    datos_sec.insert("nombre".into(),
+                                     json!(texto(sec_obj, "nombre", 40, true)?));
+                    datos_sec.insert("icono".into(),
+                                     json!(if icono.is_empty() { "🏠".into() } else { icono }));
+                    datos_sec.insert("color".into(), json!(color));
+                    datos_sec.insert("plantilla".into(), json!(plantilla));
+                    datos_sec.insert("visible".into(),
+                                     json!(booleano(sec_obj, "visible", true)?));
+                    if let Some(slug) = sec_obj.get("slug").and_then(|v| v.as_str()) {
+                        datos_sec.insert("slug".into(), json!(slug));
+                    }
+                    let items_crudos = match sec_obj.get("items") {
+                        None => Vec::new(),
+                        Some(Value::Array(a)) if a.len() <= 5000 => a.clone(),
+                        _ => return Err(ErrorApi::mal(
+                            "La copia tiene elementos de sección no válidos.")),
+                    };
+                    let seccion_stub = json!({"plantilla": plantilla});
+                    let mut items = Vec::new();
+                    for item in &items_crudos {
+                        let item_obj = item.as_object().ok_or_else(|| {
+                            ErrorApi::mal("La copia tiene elementos de sección no válidos.")
+                        })?;
+                        let datos = validar_item_generico(&seccion_stub, item_obj, None)?;
+                        let mut mapa = Map::new();
+                        mapa.insert("titulo".into(), json!(datos.0));
+                        mapa.insert("detalle".into(), json!(datos.1));
+                        mapa.insert("hora".into(), json!(datos.2));
+                        mapa.insert("telefono".into(), json!(datos.3));
+                        mapa.insert("fecha".into(), json!(datos.4));
+                        mapa.insert("hecho".into(),
+                                    json!(booleano(item_obj, "hecho", false)?));
+                        items.push(mapa);
+                    }
+                    salida.push((datos_sec, items));
+                }
+                Some(salida)
+            }
+            _ => return Err(ErrorApi::mal("La copia tiene una lista «secciones» no válida.")),
+        };
+        Ok((listas, secciones))
+    }
+
+    fn volcar_secciones(
+        &self,
+        db: &Connection,
+        secciones: &[(Map<String, Value>, Vec<Map<String, Value>>)],
+        actor: i64,
+    ) -> Resultado<()> {
+        for (sec, items) in secciones {
+            // Conservar el slug exportado si está libre y es válido.
+            let slug_exportado = sec.get("slug").and_then(|v| v.as_str()).unwrap_or("");
+            let slug_valido = !slug_exportado.is_empty()
+                && slug_exportado.len() <= 60
+                && slug_exportado.chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+            let slug = if slug_valido
+                && db.query_row("SELECT COUNT(*) FROM sections WHERE slug=?",
+                                params![slug_exportado], |r| r.get::<_, i64>(0))
+                    .unwrap_or(1) == 0
+            {
+                slug_exportado.to_string()
+            } else {
+                slug_unico(db, sec["nombre"].as_str().unwrap_or("Sección"))
+            };
+            let orden = self.siguiente_orden(db, "sections", None);
+            db.execute(
+                "INSERT INTO sections(slug, nombre, icono, color, plantilla, visible, orden, creado_por)
+                 VALUES(?,?,?,?,?,?,?,?)",
+                params![slug, sec["nombre"].as_str(), sec["icono"].as_str(),
+                        sec["color"].as_str(), sec["plantilla"].as_str(),
+                        sec["visible"].as_bool().unwrap_or(true) as i64, orden, actor],
+            )
+            .map_err(|_| ErrorApi::mal("No se ha podido importar."))?;
+            let seccion_id = db.last_insert_rowid();
+            let hoy = Local::now().format("%Y-%m-%d").to_string();
+            for item in items {
+                let hecho = item["hecho"].as_bool().unwrap_or(false);
+                let orden_item = self.siguiente_orden(db, "generic_items", Some(seccion_id));
+                db.execute(
+                    "INSERT INTO generic_items(section_id, titulo, detalle, hora, telefono,
+                                               fecha, hecho, ultimo_hecho, creado_por,
+                                               hecho_por, orden)
+                     VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    params![seccion_id, item["titulo"].as_str(), item["detalle"].as_str(),
+                            item["hora"].as_str(), item["telefono"].as_str(),
+                            item["fecha"].as_str(), hecho as i64,
+                            if hecho { Some(hoy.clone()) } else { None },
+                            actor, if hecho { Some(actor) } else { None }, orden_item],
+                )
+                .map_err(|_| ErrorApi::mal("No se ha podido importar."))?;
+            }
+        }
+        Ok(())
     }
 
     fn volcar(
@@ -1355,6 +1823,14 @@ impl App {
                         let _ = db.execute(
                             "UPDATE reminders SET ultimo_hecho=? WHERE id=?",
                             params![fecha, creado["id"].as_i64()],
+                        );
+                    }
+                    if let Some(pospuesto) =
+                        datos.get("pospuesto_hasta").and_then(|v| v.as_str())
+                    {
+                        let _ = db.execute(
+                            "UPDATE reminders SET pospuesto_hasta=? WHERE id=?",
+                            params![pospuesto, creado["id"].as_i64()],
                         );
                     }
                 }
@@ -1397,6 +1873,111 @@ impl App {
         }
         info
     }
+}
+
+const FRASES_DEFECTO: [&str; 14] = [
+    "Hoy es un buen día para estar en familia.",
+    "Un café, una sonrisa y a por el día.",
+    "La casa se hace grande con pequeños gestos.",
+    "Respira: todo se hace paso a paso.",
+    "Que hoy no falte una buena conversación.",
+    "Cuidarse también es cuidar a los demás.",
+    "Un paseo corto aclara más que mil vueltas.",
+    "La lista de hoy se hace entre todos.",
+    "Hoy toca celebrar lo cotidiano.",
+    "Paciencia y buen humor: la mejor receta de casa.",
+    "Cada día en casa es un regalo compartido.",
+    "Haz una cosa bien y luego descansa.",
+    "La familia es el mejor equipo.",
+    "Que el día te trate tan bien como tú a los tuyos.",
+];
+
+fn frase_de_hoy(frases: &[String]) -> String {
+    if frases.is_empty() {
+        return String::new();
+    }
+    let dia = Local::now().ordinal() as usize;
+    frases[dia % frases.len()].clone()
+}
+
+/// Minúsculas sin acentos, para buscar «telefono» y encontrar «Teléfono».
+fn normalizar_busqueda(texto: &str) -> String {
+    texto.to_lowercase().chars().map(|c| match c {
+        'á' | 'à' | 'ä' | 'â' => 'a',
+        'é' | 'è' | 'ë' | 'ê' => 'e',
+        'í' | 'ì' | 'ï' | 'î' => 'i',
+        'ó' | 'ò' | 'ö' | 'ô' => 'o',
+        'ú' | 'ù' | 'ü' | 'û' => 'u',
+        'ñ' => 'n',
+        otro => otro,
+    }).collect()
+}
+
+fn resultado_busqueda(
+    tipo: &str,
+    item: &Value,
+    campo_titulo: &str,
+    campos_detalle: &[&str],
+) -> Value {
+    let detalle: Vec<String> = campos_detalle.iter()
+        .filter_map(|c| item.get(c).and_then(|v| v.as_str()))
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+        .collect();
+    let detalle = detalle.join(" · ");
+    json!({
+        "id": item.get("id"),
+        "tipo": tipo,
+        "titulo": item.get(campo_titulo).cloned().unwrap_or(json!("")),
+        "detalle": detalle.chars().take(160).collect::<String>(),
+        "creado_por": item.get("creado_por").cloned().unwrap_or(Value::Null),
+        "creado_por_nombre": item.get("creado_por_nombre").cloned().unwrap_or(json!("Casa")),
+        "creado_por_color": item.get("creado_por_color").cloned().unwrap_or(json!("#64748b")),
+        "creado_por_tiene_foto": item.get("creado_por_tiene_foto").cloned().unwrap_or(json!(false)),
+    })
+}
+
+fn parametro_consulta(consulta: Option<&str>, nombre: &str) -> Option<String> {
+    let consulta = consulta?;
+    for par in consulta.split('&') {
+        let (clave, valor) = par.split_once('=').unwrap_or((par, ""));
+        if clave == nombre {
+            return Some(decodificar_url(valor));
+        }
+    }
+    None
+}
+
+fn decodificar_url(texto: &str) -> String {
+    let bytes = texto.as_bytes();
+    let mut salida: Vec<u8> = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'+' => {
+                salida.push(b' ');
+                i += 1;
+            }
+            b'%' if i + 2 < bytes.len() => {
+                let hex = std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or("");
+                match u8::from_str_radix(hex, 16) {
+                    Ok(b) => {
+                        salida.push(b);
+                        i += 3;
+                    }
+                    Err(_) => {
+                        salida.push(bytes[i]);
+                        i += 1;
+                    }
+                }
+            }
+            b => {
+                salida.push(b);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&salida).to_string()
 }
 
 fn decodificar_foto(valor: &Value) -> Resultado<(Vec<u8>, String)> {
@@ -1497,7 +2078,11 @@ impl App {
 
     fn enrutar(&self, pet: &Peticion) -> Resultado<Respuesta> {
         let metodo = pet.metodo.as_str();
-        let ruta = if pet.ruta.len() > 1 { pet.ruta.trim_end_matches('/') } else { &pet.ruta };
+        let (ruta_base, consulta) = match pet.ruta.split_once('?') {
+            Some((r, q)) => (r, Some(q)),
+            None => (pet.ruta.as_str(), None),
+        };
+        let ruta = if ruta_base.len() > 1 { ruta_base.trim_end_matches('/') } else { ruta_base };
         let lectura = metodo == "GET" || metodo == "HEAD";
         let db = self.db.lock().unwrap();
 
@@ -1671,6 +2256,9 @@ impl App {
         let yo = usuario["id"].as_i64().unwrap_or(0);
         let es_admin = usuario["rol"].as_str() == Some("admin");
 
+        if let Some(r) = self.rutas_extra(pet, ruta, consulta, &db, yo, es_admin)? {
+            return Ok(r);
+        }
         if let Some(r) = self.rutas_secciones(pet, ruta, &db, yo, es_admin)? {
             return Ok(r);
         }
@@ -1683,6 +2271,243 @@ impl App {
         Ok(Respuesta::error(404, "Ruta de API no encontrada."))
     }
 
+
+
+    // -- 0.5.0: buscador global, insignias y frase del día ------------------
+    fn rutas_extra(
+        &self,
+        pet: &Peticion,
+        ruta: &str,
+        consulta: Option<&str>,
+        db: &Connection,
+        yo: i64,
+        es_admin: bool,
+    ) -> Resultado<Option<Respuesta>> {
+        let metodo = pet.metodo.as_str();
+        if ruta == "/api/buscar" {
+            if metodo != "GET" {
+                return Ok(Some(self.metodo_no_permitido(&["GET"])));
+            }
+            let q = parametro_consulta(consulta, "q").unwrap_or_default();
+            return Ok(Some(Respuesta::json(
+                200, json!({"ok": true, "items": self.buscar(db, &q)}))));
+        }
+        if ruta == "/api/insignias" {
+            if metodo != "GET" {
+                return Ok(Some(self.metodo_no_permitido(&["GET"])));
+            }
+            let insignias = self.insignias(db, yo);
+            return Ok(Some(Respuesta::json(200, json!({
+                "ok": true, "items": insignias.clone(), "insignias": insignias
+            }))));
+        }
+        if ruta == "/api/frase" {
+            return Ok(Some(match metodo {
+                "GET" => {
+                    let frases = self.frases(db);
+                    Respuesta::json(200, json!({
+                        "ok": true, "frase": frase_de_hoy(&frases), "frases": frases
+                    }))
+                }
+                "PUT" | "POST" | "PATCH" => {
+                    if !es_admin {
+                        Respuesta::error(403, "Solo la persona administradora puede hacer eso.")
+                    } else {
+                        let body = self.cuerpo_json(pet, MAX_BODY)?;
+                        solo_campos(&body, &["frases"])?;
+                        let lista = body.get("frases").and_then(|v| v.as_array())
+                            .ok_or_else(|| ErrorApi::mal(
+                                "Envía la lista «frases» con las frases del día."))?;
+                        if lista.is_empty() || lista.len() > 30 {
+                            return Err(ErrorApi::mal(
+                                "Guarda entre 1 y 30 frases."));
+                        }
+                        let mut frases: Vec<String> = Vec::new();
+                        for f in lista {
+                            let texto_frase = f.as_str().map(|t| t.trim().to_string())
+                                .filter(|t| !t.is_empty())
+                                .ok_or_else(|| ErrorApi::mal(
+                                    "Cada frase debe ser un texto no vacío."))?;
+                            if texto_frase.chars().count() > 140 {
+                                return Err(ErrorApi::mal(
+                                    "Cada frase puede tener como máximo 140 caracteres."));
+                            }
+                            frases.push(texto_frase);
+                        }
+                        db.execute(
+                            "INSERT INTO settings(clave, valor) VALUES('frases', ?)
+                             ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor",
+                            params![json!(frases).to_string()],
+                        )
+                        .map_err(|_| ErrorApi::mal("No se han podido guardar las frases."))?;
+                        Respuesta::json(200, json!({
+                            "ok": true, "frase": frase_de_hoy(&frases), "frases": frases
+                        }))
+                    }
+                }
+                _ => self.metodo_no_permitido(&["GET", "PUT"]),
+            }));
+        }
+        Ok(None)
+    }
+
+    fn frases(&self, db: &Connection) -> Vec<String> {
+        let guardadas: Option<String> = db
+            .query_row("SELECT valor FROM settings WHERE clave='frases'", [], |r| r.get(0))
+            .optional().ok().flatten();
+        if let Some(texto) = guardadas {
+            if let Ok(Value::Array(lista)) = serde_json::from_str::<Value>(&texto) {
+                let frases: Vec<String> = lista.iter()
+                    .filter_map(|v| v.as_str().map(|t| t.trim().to_string()))
+                    .filter(|t| !t.is_empty())
+                    .collect();
+                if !frases.is_empty() {
+                    return frases;
+                }
+            }
+        }
+        FRASES_DEFECTO.iter().map(|f| f.to_string()).collect()
+    }
+
+    fn buscar(&self, db: &Connection, q: &str) -> Vec<Value> {
+        let aguja = normalizar_busqueda(q.trim());
+        if aguja.is_empty() {
+            return Vec::new();
+        }
+        let mut salida: Vec<Value> = Vec::new();
+        // (tipo, tabla, campos donde buscar, campo título, campos detalle)
+        let fuentes: [(&str, &str, &[&str], &str, &[&str]); 5] = [
+            ("compra", "shopping_items", &["nombre", "categoria"], "nombre",
+             &["cantidad", "categoria"]),
+            ("tareas", "tasks", &["titulo", "responsable"], "titulo",
+             &["responsable", "fecha"]),
+            ("recordatorios", "reminders", &["titulo", "nota"], "titulo",
+             &["hora", "nota"]),
+            ("notas", "notes", &["titulo", "contenido"], "titulo", &["contenido"]),
+            ("familia", "contacts", &["nombre", "telefono", "nota"], "nombre",
+             &["telefono", "nota"]),
+        ];
+        for (tipo, tabla, campos, campo_titulo, campos_detalle) in fuentes {
+            let orden = RECURSOS.iter().find(|r| r.tabla == tabla)
+                .map(|r| r.orden).unwrap_or("id ASC");
+            for item in self.listar(db, tabla, orden) {
+                if salida.len() >= 50 {
+                    return salida;
+                }
+                let coincide = campos.iter().any(|c| {
+                    item.get(c).and_then(|v| v.as_str())
+                        .map(|t| normalizar_busqueda(t).contains(&aguja))
+                        .unwrap_or(false)
+                });
+                if coincide {
+                    salida.push(resultado_busqueda(tipo, &item, campo_titulo, campos_detalle));
+                }
+            }
+        }
+        // Genéricos de las secciones personalizadas.
+        for seccion in self.listar_secciones(db) {
+            if seccion["es_sistema"].as_bool() == Some(true) {
+                continue;
+            }
+            let slug = seccion["slug"].as_str().unwrap_or("").to_string();
+            let sid = seccion["id"].as_i64().unwrap_or(0);
+            for item in self.listar_genericos(db, sid) {
+                if salida.len() >= 50 {
+                    return salida;
+                }
+                let coincide = ["titulo", "detalle", "telefono"].iter().any(|c| {
+                    item.get(c).and_then(|v| v.as_str())
+                        .map(|t| normalizar_busqueda(t).contains(&aguja))
+                        .unwrap_or(false)
+                });
+                if coincide {
+                    let mut resultado = resultado_busqueda(
+                        &slug, &item, "titulo", &["detalle", "telefono", "fecha", "hora"]);
+                    resultado["seccion_nombre"] = seccion["nombre"].clone();
+                    salida.push(resultado);
+                }
+            }
+        }
+        salida
+    }
+
+    fn insignias(&self, db: &Connection, yo: i64) -> Vec<Value> {
+        // De la actividad del usuario; si la actividad antigua ya se podó,
+        // los elementos actuales creados/hechos por él también cuentan.
+        let de_actividad = |accion: &str, tipo: &str| -> i64 {
+            db.query_row(
+                "SELECT COUNT(*) FROM activity WHERE usuario_id=? AND accion=? AND tipo=?",
+                params![yo, accion, tipo], |r| r.get(0)).unwrap_or(0)
+        };
+        let de_tabla = |sql: &str| -> i64 {
+            db.query_row(sql, params![yo], |r| r.get(0)).unwrap_or(0)
+        };
+        let tareas = de_actividad("hecho", "tasks").max(de_tabla(
+            "SELECT COUNT(*) FROM tasks WHERE completada=1 AND hecho_por=?"));
+        let compra = de_actividad("hecho", "shopping").max(de_tabla(
+            "SELECT COUNT(*) FROM shopping_items WHERE comprado=1 AND hecho_por=?"));
+        let notas = de_actividad("crear", "notes").max(de_tabla(
+            "SELECT COUNT(*) FROM notes WHERE creado_por=?"));
+        let recordatorios = de_actividad("hecho", "reminders").max(de_tabla(
+            "SELECT COUNT(*) FROM reminders WHERE hecho_por=?"));
+        let secciones = de_actividad("seccion", "familia").max(de_tabla(
+            "SELECT COUNT(*) FROM sections WHERE creado_por=? AND es_sistema=0"));
+        let definiciones: [(&str, &str, &str, &str, i64, i64); 8] = [
+            ("primera-tarea", "Primera tarea", "✅",
+             "Completa tu primera tarea.", tareas, 1),
+            ("tareas-10", "Manos a la obra", "🧹",
+             "Completa 10 tareas.", tareas, 10),
+            ("tareas-50", "Imparable", "🏆",
+             "Completa 50 tareas.", tareas, 50),
+            ("compra-10", "A la compra", "🛒",
+             "Marca 10 cosas como compradas.", compra, 10),
+            ("compra-50", "Despensa llena", "🧺",
+             "Marca 50 cosas como compradas.", compra, 50),
+            ("notas-5", "Notas en la nevera", "📝",
+             "Pega 5 notas para la familia.", notas, 5),
+            ("recordatorios-10", "Sin olvidar nada", "⏰",
+             "Marca 10 recordatorios como hechos.", recordatorios, 10),
+            ("seccion-1", "A tu manera", "🧩",
+             "Crea una sección personalizada.", secciones, 1),
+        ];
+        definiciones.iter().map(|(id, nombre, icono, descripcion, progreso, meta)| {
+            json!({
+                "id": id, "nombre": nombre, "icono": icono,
+                "descripcion": descripcion,
+                "conseguida": progreso >= meta,
+                "progreso": (*progreso).min(*meta),
+                "meta": meta,
+            })
+        }).collect()
+    }
+
+    /// Duplica un recurso: copia al final, sin marcar hecho, creada por
+    /// quien duplica. La nota copia el color pero no la foto adjunta.
+    fn duplicar_recurso(
+        &self,
+        db: &Connection,
+        rec: &Recurso,
+        id: i64,
+        actor: i64,
+    ) -> Resultado<Value> {
+        let actual = self.fila_json(db, rec.tabla, id)?;
+        let mut cuerpo = Map::new();
+        for campo in rec.campos {
+            if let Some(v) = actual.get(*campo) {
+                cuerpo.insert(campo.to_string(), v.clone());
+            }
+        }
+        let mut datos = self.validar_recurso(rec.ruta, &cuerpo, None)?;
+        for campo in ["comprado", "completada"] {
+            if datos.contains_key(campo) {
+                datos.insert(campo.into(), json!(false));
+            }
+        }
+        let item = self.crear_recurso(db, rec, &datos, actor)?;
+        self.registrar_actividad(
+            db, actor, "duplicar", rec.ruta, &texto_actividad("duplicar", rec.ruta, &item));
+        Ok(item)
+    }
 
     // -- secciones personalizables (panel de administrador) ------------------
     fn seccion_json(&self, db: &Connection, id: i64) -> Resultado<Value> {
@@ -1720,11 +2545,11 @@ impl App {
                         };
                         let plantilla = body.get("plantilla").and_then(|v| v.as_str())
                             .unwrap_or("lista").to_string();
-                        if !["lista", "notas", "recordatorios", "contactos"]
+                        if !["lista", "notas", "recordatorios", "contactos", "fechas"]
                             .contains(&plantilla.as_str())
                         {
                             return Err(ErrorApi::mal(
-                                "Elige cómo funciona: lista, notas, recordatorios o contactos."));
+                                "Elige cómo funciona: lista, notas, recordatorios, contactos o fechas."));
                         }
                         let slug = slug_unico(db, &nombre);
                         let orden: i64 = db
@@ -1745,6 +2570,20 @@ impl App {
                 _ => self.metodo_no_permitido(&["GET", "POST"]),
             }));
         }
+        if ruta == "/api/secciones/orden" {
+            if metodo != "POST" {
+                return Ok(Some(self.metodo_no_permitido(&["POST"])));
+            }
+            if !es_admin {
+                return Ok(Some(Respuesta::error(
+                    403, "Solo la persona administradora puede hacer eso.")));
+            }
+            let body = self.cuerpo_json(pet, MAX_BODY)?;
+            let ids = self.ids_de_orden(&body)?;
+            self.aplicar_orden(db, "sections", &ids, None)?;
+            return Ok(Some(Respuesta::json(
+                200, json!({"ok": true, "items": self.listar_secciones(db)}))));
+        }
         let resto = ruta.trim_start_matches("/api/secciones/");
         if !ruta.starts_with("/api/secciones/") || resto.is_empty() {
             return Ok(None);
@@ -1762,23 +2601,18 @@ impl App {
             if partes.len() == 2 {
                 return Ok(Some(match metodo {
                     "GET" => {
-                        let mut stmt = db.prepare(
-                            "SELECT id FROM generic_items WHERE section_id=? ORDER BY hecho ASC, id ASC")
-                            .unwrap();
-                        let ids: Vec<i64> = stmt.query_map(params![seccion_id], |r| r.get(0))
-                            .map(|f| f.filter_map(|x| x.ok()).collect()).unwrap_or_default();
-                        let items: Vec<Value> = ids.iter()
-                            .filter_map(|id| self.item_generico(db, *id).ok()).collect();
+                        let items = self.listar_genericos(db, seccion_id);
                         Respuesta::json(200, json!({"ok": true, "seccion": seccion, "items": items}))
                     }
                     "POST" => {
                         let body = self.cuerpo_json(pet, MAX_BODY)?;
-                        solo_campos(&body, &["titulo", "detalle", "hora", "telefono"])?;
+                        solo_campos(&body, &["titulo", "detalle", "hora", "telefono", "fecha"])?;
                         let datos = validar_item_generico(&seccion, &body, None)?;
+                        let orden = self.siguiente_orden(db, "generic_items", Some(seccion_id));
                         db.execute(
-                            "INSERT INTO generic_items(section_id, titulo, detalle, hora, telefono, creado_por)
-                             VALUES(?,?,?,?,?,?)",
-                            params![seccion_id, datos.0, datos.1, datos.2, datos.3, yo],
+                            "INSERT INTO generic_items(section_id, titulo, detalle, hora, telefono, fecha, creado_por, orden)
+                             VALUES(?,?,?,?,?,?,?,?)",
+                            params![seccion_id, datos.0, datos.1, datos.2, datos.3, datos.4, yo, orden],
                         ).map_err(|_| ErrorApi::mal("No se ha podido guardar."))?;
                         let item = self.item_generico(db, db.last_insert_rowid())?;
                         self.registrar_actividad(db, yo, "crear", partes[0],
@@ -1789,6 +2623,17 @@ impl App {
                     }
                     _ => self.metodo_no_permitido(&["GET", "POST"]),
                 }));
+            }
+            if partes.len() == 3 && partes[2] == "orden" {
+                if metodo != "POST" {
+                    return Ok(Some(self.metodo_no_permitido(&["POST"])));
+                }
+                let body = self.cuerpo_json(pet, MAX_BODY)?;
+                let ids = self.ids_de_orden(&body)?;
+                self.aplicar_orden(db, "generic_items", &ids, Some(seccion_id))?;
+                return Ok(Some(Respuesta::json(200, json!({
+                    "ok": true, "items": self.listar_genericos(db, seccion_id)
+                }))));
             }
             let Ok(item_id) = partes[2].parse::<i64>() else { return Ok(None) };
             // El elemento debe ser de esta sección.
@@ -1824,6 +2669,30 @@ impl App {
                 }
                 return Ok(Some(Respuesta::json(200, json!({"ok": true, "item": item}))));
             }
+            if partes.len() == 4 && partes[3] == "duplicar" {
+                if metodo != "POST" {
+                    return Ok(Some(self.metodo_no_permitido(&["POST"])));
+                }
+                let body = self.cuerpo_json(pet, MAX_BODY)?;
+                solo_campos(&body, &[])?;
+                let actual = self.item_generico(db, item_id)?;
+                let orden = self.siguiente_orden(db, "generic_items", Some(seccion_id));
+                db.execute(
+                    "INSERT INTO generic_items(section_id, titulo, detalle, hora, telefono,
+                                               fecha, creado_por, orden)
+                     VALUES(?,?,?,?,?,?,?,?)",
+                    params![seccion_id, actual["titulo"].as_str(),
+                            actual["detalle"].as_str(), actual["hora"].as_str(),
+                            actual["telefono"].as_str(), actual["fecha"].as_str(),
+                            yo, orden],
+                ).map_err(|_| ErrorApi::mal("No se ha podido guardar."))?;
+                let item = self.item_generico(db, db.last_insert_rowid())?;
+                self.registrar_actividad(db, yo, "duplicar", partes[0],
+                    &format!("duplicó «{}» en {}",
+                        item["titulo"].as_str().unwrap_or(""),
+                        seccion["nombre"].as_str().unwrap_or("")));
+                return Ok(Some(Respuesta::json(200, json!({"ok": true, "item": item}))));
+            }
             if partes.len() != 3 {
                 return Ok(None);
             }
@@ -1831,14 +2700,14 @@ impl App {
                 "GET" => Respuesta::json(200, json!({"ok": true, "item": self.item_generico(db, item_id)?})),
                 "PATCH" | "PUT" => {
                     let body = self.cuerpo_json(pet, MAX_BODY)?;
-                    solo_campos(&body, &["titulo", "detalle", "hora", "telefono", "hecho"])?;
+                    solo_campos(&body, &["titulo", "detalle", "hora", "telefono", "fecha", "hecho"])?;
                     let actual = self.item_generico(db, item_id)?;
                     let datos = validar_item_generico(&seccion, &body, Some(&actual))?;
                     let hecho = booleano(&body, "hecho", actual["hecho"].as_bool().unwrap_or(false))?;
                     db.execute(
-                        "UPDATE generic_items SET titulo=?, detalle=?, hora=?, telefono=?, hecho=?,
+                        "UPDATE generic_items SET titulo=?, detalle=?, hora=?, telefono=?, fecha=?, hecho=?,
                          hecho_por=CASE WHEN ?=1 THEN COALESCE(hecho_por, ?) ELSE NULL END WHERE id=?",
-                        params![datos.0, datos.1, datos.2, datos.3, hecho as i64,
+                        params![datos.0, datos.1, datos.2, datos.3, datos.4, hecho as i64,
                                 hecho as i64, yo, item_id],
                     ).ok();
                     Respuesta::json(200, json!({"ok": true, "item": self.item_generico(db, item_id)?}))
@@ -1894,7 +2763,7 @@ impl App {
         Ok(Some(match metodo {
             "PATCH" | "PUT" => {
                 let body = self.cuerpo_json(pet, MAX_BODY)?;
-                solo_campos(&body, &["nombre", "icono", "color", "visible"])?;
+                solo_campos(&body, &["nombre", "icono", "color", "visible", "plantilla"])?;
                 let nombre = match body.get("nombre") {
                     Some(_) => texto(&body, "nombre", 40, true)?,
                     None => seccion["nombre"].as_str().unwrap_or("").to_string(),
@@ -1904,17 +2773,35 @@ impl App {
                     None => seccion["icono"].as_str().unwrap_or("🏠").to_string(),
                 };
                 let color = match body.get("color").and_then(|v| v.as_str()) {
-                    Some(c) => validar_color(c)?,
-                    None => seccion["color"].as_str().unwrap_or("#6366f1").to_string(),
+                    Some(c) if !c.is_empty() => validar_color(c)?,
+                    _ => seccion["color"].as_str().unwrap_or("#6366f1").to_string(),
                 };
                 let visible = booleano(&body, "visible",
                     seccion["visible"].as_bool().unwrap_or(true))?;
+                let plantilla = match body.get("plantilla") {
+                    None => seccion["plantilla"].as_str().unwrap_or("lista").to_string(),
+                    Some(v) => {
+                        if es_sistema {
+                            return Err(ErrorApi::mal(
+                                "La plantilla de una sección de serie no se puede cambiar."));
+                        }
+                        let nueva = v.as_str().unwrap_or("").to_string();
+                        if !["lista", "notas", "recordatorios", "contactos", "fechas"]
+                            .contains(&nueva.as_str())
+                        {
+                            return Err(ErrorApi::mal(
+                                "Elige cómo funciona: lista, notas, recordatorios, contactos o fechas."));
+                        }
+                        nueva
+                    }
+                };
                 if !visible && ["inicio", "ayuda"].contains(&slug.as_str()) {
                     Respuesta::error(400, "Inicio y Ayuda no se pueden ocultar.")
                 } else {
                     db.execute(
-                        "UPDATE sections SET nombre=?, icono=?, color=?, visible=? WHERE id=?",
-                        params![nombre, icono, color, visible as i64, seccion_id],
+                        "UPDATE sections SET nombre=?, icono=?, color=?, visible=?, plantilla=?
+                         WHERE id=?",
+                        params![nombre, icono, color, visible as i64, plantilla, seccion_id],
                     ).ok();
                     Respuesta::json(200, json!({"ok": true, "item": self.seccion_json(db, seccion_id)?}))
                 }
@@ -1957,7 +2844,7 @@ impl App {
                 "GET" => Respuesta::json(200, json!({"ok": true, "usuario": usuario})),
                 "PATCH" | "PUT" => {
                     let body = self.cuerpo_json(pet, MAX_BODY)?;
-                    solo_campos(&body, &["nombre", "color"])?;
+                    solo_campos(&body, &["nombre", "color", "frase", "acento", "preferencias"])?;
                     let nombre = match body.get("nombre") {
                         Some(_) => validar_nombre(&texto(&body, "nombre", 60, true)?)?,
                         None => usuario["nombre"].as_str().unwrap_or("").to_string(),
@@ -1966,8 +2853,41 @@ impl App {
                         Some(c) => validar_color(c)?,
                         None => usuario["color"].as_str().unwrap_or(COLORES[0]).to_string(),
                     };
-                    db.execute("UPDATE users SET nombre=?, color=? WHERE id=?",
-                               params![nombre, color, yo]).ok();
+                    let frase = match body.get("frase") {
+                        Some(_) => texto(&body, "frase", 120, false)?,
+                        None => usuario["frase"].as_str().unwrap_or("").to_string(),
+                    };
+                    let acento = match body.get("acento") {
+                        None => usuario["acento"].as_str().unwrap_or("").to_string(),
+                        Some(Value::String(a)) => {
+                            let a = a.trim().to_lowercase();
+                            if !a.is_empty() && !COLORES.contains(&a.as_str()) {
+                                return Err(ErrorApi::mal(
+                                    "El acento debe ser uno de los colores de la paleta o ninguno."));
+                            }
+                            a
+                        }
+                        Some(_) => return Err(ErrorApi::mal(
+                            "El acento debe ser uno de los colores de la paleta o ninguno.")),
+                    };
+                    let preferencias = match body.get("preferencias") {
+                        None => usuario["preferencias"].clone(),
+                        Some(Value::Null) => json!({}),
+                        Some(v @ Value::Object(_)) => {
+                            if v.to_string().len() > 4096 {
+                                return Err(ErrorApi::mal(
+                                    "Las preferencias son demasiado grandes."));
+                            }
+                            v.clone()
+                        }
+                        Some(_) => return Err(ErrorApi::mal(
+                            "Las preferencias deben ser un objeto.")),
+                    };
+                    db.execute(
+                        "UPDATE users SET nombre=?, color=?, frase=?, acento=?, preferencias=?
+                         WHERE id=?",
+                        params![nombre, color, frase, acento,
+                                preferencias.to_string(), yo]).ok();
                     Respuesta::json(200, json!({"ok": true, "usuario": self.usuario_publico(db, yo)?}))
                 }
                 _ => self.metodo_no_permitido(&["GET", "PATCH"]),
@@ -2252,6 +3172,7 @@ impl App {
                     let body = self.cuerpo_json(pet, MAX_BODY)?;
                     solo_campos(&body, rec.campos)?;
                     let datos = self.validar_recurso(rec.ruta, &body, None)?;
+                    self.comprobar_responsable(db, &datos)?;
                     let item = self.crear_recurso(db, rec, &datos, yo)?;
                     self.registrar_actividad(
                         db, yo, "crear", rec.ruta, &texto_actividad("crear", rec.ruta, &item));
@@ -2264,6 +3185,59 @@ impl App {
                     if rec.ruta == "shopping" { &["GET", "POST", "DELETE"] } else { &["GET", "POST"] }),
             }));
         }
+        if partes.len() == 2 && partes[1] == "orden" && rec.ruta != "reminders" {
+            if metodo != "POST" {
+                return Ok(Some(self.metodo_no_permitido(&["POST"])));
+            }
+            let body = self.cuerpo_json(pet, MAX_BODY)?;
+            let ids = self.ids_de_orden(&body)?;
+            self.aplicar_orden(db, rec.tabla, &ids, None)?;
+            return Ok(Some(Respuesta::json(200, json!({
+                "ok": true, "items": self.listar(db, rec.tabla, rec.orden)
+            }))));
+        }
+        if partes.len() == 2 && partes[1] == "habituales" && rec.ruta == "shopping" {
+            if metodo != "POST" {
+                return Ok(Some(self.metodo_no_permitido(&["POST"])));
+            }
+            let body = self.cuerpo_json(pet, MAX_BODY)?;
+            solo_campos(&body, &[])?;
+            let actuales = self.listar(db, "shopping_items", rec.orden);
+            let mut pendientes: Vec<String> = actuales.iter()
+                .filter(|i| i["comprado"].as_bool() != Some(true))
+                .filter_map(|i| i["nombre"].as_str().map(|n| n.trim().to_lowercase()))
+                .collect();
+            let mut anadidos = 0i64;
+            for favorito in actuales.iter()
+                .filter(|i| i["favorito"].as_bool() == Some(true))
+            {
+                let nombre = favorito["nombre"].as_str().unwrap_or("").to_string();
+                let clave = nombre.trim().to_lowercase();
+                if pendientes.contains(&clave) {
+                    continue;
+                }
+                let mut datos = Map::new();
+                datos.insert("nombre".into(), json!(nombre));
+                datos.insert("cantidad".into(),
+                             favorito.get("cantidad").cloned().unwrap_or(json!("")));
+                datos.insert("categoria".into(),
+                             favorito.get("categoria").cloned().unwrap_or(json!("General")));
+                datos.insert("comprado".into(), json!(false));
+                datos.insert("favorito".into(), json!(true));
+                let datos = self.validar_recurso("shopping", &datos, None)?;
+                self.crear_recurso(db, rec, &datos, yo)?;
+                pendientes.push(clave);
+                anadidos += 1;
+            }
+            if anadidos > 0 {
+                self.registrar_actividad(db, yo, "crear", "shopping",
+                    &format!("añadió los habituales a la compra ({anadidos})"));
+            }
+            return Ok(Some(Respuesta::json(200, json!({
+                "ok": true, "anadidos": anadidos,
+                "items": self.listar(db, "shopping_items", rec.orden)
+            }))));
+        }
         if partes.len() == 2 && partes[1] == "comprados" && rec.ruta == "shopping" {
             if metodo != "DELETE" {
                 return Ok(Some(self.metodo_no_permitido(&["DELETE"])));
@@ -2273,6 +3247,76 @@ impl App {
         let Ok(id) = partes[1].parse::<i64>() else {
             return Ok(None);
         };
+        if partes.len() == 3 && partes[2] == "duplicar" {
+            if metodo != "POST" {
+                return Ok(Some(self.metodo_no_permitido(&["POST"])));
+            }
+            let body = self.cuerpo_json(pet, MAX_BODY)?;
+            solo_campos(&body, &[])?;
+            let item = self.duplicar_recurso(db, rec, id, yo)?;
+            return Ok(Some(Respuesta::json(200, json!({"ok": true, "item": item}))));
+        }
+        if partes.len() == 3 && partes[2] == "foto" && rec.ruta == "notes" {
+            return Ok(Some(match metodo {
+                "GET" | "HEAD" => {
+                    let foto: Option<(Option<Vec<u8>>, Option<String>)> = db
+                        .query_row("SELECT foto, foto_tipo FROM notes WHERE id=?",
+                                   params![id], |r| Ok((r.get(0)?, r.get(1)?)))
+                        .optional().ok().flatten();
+                    match foto {
+                        None => Respuesta::error(404, "Elemento no encontrado."),
+                        Some((None, _)) => Respuesta::error(404, "Esa nota no tiene foto."),
+                        Some((Some(datos), tipo)) => Respuesta {
+                            status: 200,
+                            tipo: tipo.unwrap_or_else(|| "image/jpeg".into()),
+                            cuerpo: datos,
+                            cabeceras: vec![
+                                ("Cache-Control".into(), "private, max-age=3600".into())],
+                        },
+                    }
+                }
+                "POST" => {
+                    self.fila_json(db, rec.tabla, id)?;
+                    let body = self.cuerpo_json(pet, MAX_FOTO_BODY)?;
+                    solo_campos(&body, &["foto"])?;
+                    let (datos, tipo) =
+                        decodificar_foto(body.get("foto").unwrap_or(&Value::Null))?;
+                    db.execute("UPDATE notes SET foto=?, foto_tipo=? WHERE id=?",
+                               params![datos, tipo, id]).ok();
+                    Respuesta::json(200, json!({
+                        "ok": true, "item": self.fila_json(db, rec.tabla, id)?}))
+                }
+                "DELETE" => {
+                    self.fila_json(db, rec.tabla, id)?;
+                    db.execute("UPDATE notes SET foto=NULL, foto_tipo=NULL WHERE id=?",
+                               params![id]).ok();
+                    Respuesta::json(200, json!({
+                        "ok": true, "item": self.fila_json(db, rec.tabla, id)?}))
+                }
+                _ => self.metodo_no_permitido(&["GET", "POST", "DELETE"]),
+            }));
+        }
+        if partes.len() == 3 && partes[2] == "posponer" && rec.ruta == "reminders" {
+            if metodo != "POST" {
+                return Ok(Some(self.metodo_no_permitido(&["POST"])));
+            }
+            let body = self.cuerpo_json(pet, MAX_BODY)?;
+            solo_campos(&body, &["minutos"])?;
+            let minutos = body.get("minutos").and_then(|v| v.as_i64())
+                .filter(|m| (5..=1440).contains(m))
+                .ok_or_else(|| ErrorApi::mal(
+                    "Pospón entre 5 minutos y un día (por ejemplo 10 o 60)."))?;
+            self.fila_json(db, rec.tabla, id)?;
+            let hasta = (Local::now() + chrono::Duration::minutes(minutos))
+                .format("%Y-%m-%d %H:%M").to_string();
+            db.execute("UPDATE reminders SET pospuesto_hasta=? WHERE id=?",
+                       params![hasta, id]).ok();
+            let item = self.fila_json(db, rec.tabla, id)?;
+            let lista = self.listar(db, "reminders", recurso("reminders").unwrap().orden);
+            return Ok(Some(Respuesta::json(200, json!({
+                "ok": true, "item": item, "proximos": proximos(&lista)
+            }))));
+        }
         if partes.len() == 3 && partes[2] == "toggle" {
             if rec.ruta == "notes" || rec.ruta == "contacts" {
                 return Ok(None);
@@ -2314,7 +3358,33 @@ impl App {
                 self.registrar_actividad(
                     db, yo, "hecho", rec.ruta, &texto_actividad("hecho", rec.ruta, &item));
             }
-            return Ok(Some(Respuesta::json(200, json!({"ok": true, "item": item}))));
+            // Tarea que se repite: al completarla nace la siguiente.
+            let mut respuesta = json!({"ok": true, "item": item});
+            if rec.ruta == "tasks" && hecho {
+                let repetir = actual["repetir"].as_str().unwrap_or("");
+                if repetir == "diaria" || repetir == "semanal" {
+                    let dias = if repetir == "diaria" { 1 } else { 7 };
+                    let base = actual["fecha"].as_str()
+                        .and_then(|f| NaiveDate::parse_from_str(f, "%Y-%m-%d").ok())
+                        .unwrap_or_else(|| Local::now().date_naive());
+                    let mut cuerpo = Map::new();
+                    for campo in rec.campos {
+                        if let Some(v) = actual.get(*campo) {
+                            cuerpo.insert(campo.to_string(), v.clone());
+                        }
+                    }
+                    cuerpo.insert("completada".into(), json!(false));
+                    cuerpo.insert("fecha".into(), json!(
+                        (base + chrono::Duration::days(dias))
+                            .format("%Y-%m-%d").to_string()));
+                    let datos_siguiente = self.validar_recurso("tasks", &cuerpo, None)?;
+                    let siguiente = self.crear_recurso(db, rec, &datos_siguiente, yo)?;
+                    self.registrar_actividad(db, yo, "crear", "tasks",
+                        &texto_actividad("crear", "tasks", &siguiente));
+                    respuesta["siguiente"] = siguiente;
+                }
+            }
+            return Ok(Some(Respuesta::json(200, respuesta)));
         }
         if partes.len() == 3 && partes[2] == "hecho" {
             if rec.ruta != "reminders" {
@@ -2356,6 +3426,7 @@ impl App {
                 }
                 let actual = self.fila_json(db, rec.tabla, id)?;
                 let datos = self.validar_recurso(rec.ruta, &body, Some(&actual))?;
+                self.comprobar_responsable(db, &datos)?;
                 let item = self.actualizar_recurso(db, rec, id, &datos, yo)?;
                 Respuesta::json(200, json!({"ok": true, "item": item}))
             }
@@ -2456,7 +3527,7 @@ fn main() {
     let direccion = format!("{}:{}", config.host, config.port);
     let app = Arc::new(App::nueva(config));
     if app.config.pin_obsoleto {
-        println!("AVISO: CASAPANEL_PIN ya no se usa (0.4.0): el acceso es con usuario y contraseña por persona.");
+        println!("AVISO: CASAPANEL_PIN ya no se usa: el acceso es con usuario y contraseña por persona.");
     }
     {
         let db = app.db.lock().unwrap();
@@ -2485,12 +3556,7 @@ fn main() {
                 .as_reader()
                 .take((MAX_IMPORT + 1) as u64)
                 .read_to_end(&mut cuerpo);
-            let ruta = peticion
-                .url()
-                .split('?')
-                .next()
-                .unwrap_or("/")
-                .to_string();
+            let ruta = peticion.url().to_string();
             let pet = Peticion {
                 metodo: peticion.method().as_str().to_string(),
                 ruta: ruta.clone(),
@@ -2506,7 +3572,8 @@ fn main() {
                     .unwrap_or_default(),
             };
             let respuesta = app.manejar(&pet);
-            println!("[casapanel] {} {} -> {}", pet.metodo, ruta, respuesta.status);
+            println!("[casapanel] {} {} -> {}", pet.metodo,
+                     ruta.split('?').next().unwrap_or("/"), respuesta.status);
             let es_head = pet.metodo == "HEAD";
             let mut salida = tiny_http::Response::from_data(if es_head {
                 Vec::new()
@@ -2765,6 +3832,440 @@ mod tests {
         assert_eq!(app.manejar(&pet("DELETE",
             &format!("/api/secciones/{}", id_de("mascotas")),
             Value::Null, Some(cookie))).status, 200);
+    }
+
+
+    fn crear_mama(app: &App, cookie_admin: &str) -> String {
+        let r = app.manejar(&pet("POST", "/api/usuarios",
+            json!({"nombre": "Mamá", "usuario": "mama", "contrasena": "mama1234"}),
+            Some(cookie_admin.to_string())));
+        assert_eq!(r.status, 201, "{}", String::from_utf8_lossy(&r.cuerpo));
+        let r = app.manejar(&pet("POST", "/api/login",
+            json!({"usuario": "mama", "contrasena": "mama1234"}), None));
+        cookie_de(&r)
+    }
+
+    #[test]
+    fn orden_duplicar_buscar_y_habituales() {
+        let (app, _dir) = app_temporal("orden");
+        let cookie = crear_admin(&app);
+        let crear = |ruta: &str, cuerpo: Value| {
+            let r = app.manejar(&pet("POST", ruta, cuerpo, Some(cookie.clone())));
+            assert_eq!(r.status, 201, "{}", String::from_utf8_lossy(&r.cuerpo));
+            json_de(&r)["item"].clone()
+        };
+        let leche = crear("/api/shopping", json!({"nombre": "Leche", "favorito": true}));
+        let pan = crear("/api/shopping", json!({"nombre": "Pan"}));
+        let huevos = crear("/api/shopping", json!({"nombre": "Huevos"}));
+        assert_eq!(leche["favorito"], true);
+        // Orden manual persistido.
+        let ids = json!({"ids": [huevos["id"], pan["id"], leche["id"]]});
+        let r = app.manejar(&pet("POST", "/api/shopping/orden", ids, Some(cookie.clone())));
+        assert_eq!(r.status, 200);
+        let respuesta = json_de(&r);
+        let nombres: Vec<&str> = respuesta["items"].as_array().unwrap()
+            .iter().map(|i| i["nombre"].as_str().unwrap()).collect();
+        assert_eq!(nombres, ["Huevos", "Pan", "Leche"]);
+        assert_eq!(app.manejar(&pet("POST", "/api/shopping/orden",
+            json!({"ids": [9999]}), Some(cookie.clone()))).status, 404);
+        assert_eq!(app.manejar(&pet("POST", "/api/shopping/orden",
+            json!({"ids": ["x"]}), Some(cookie.clone()))).status, 400);
+        // Duplicar: copia al final, sin comprar, creada por quien duplica.
+        let r = app.manejar(&pet("POST",
+            &format!("/api/shopping/{}/duplicar", pan["id"]),
+            json!({}), Some(cookie.clone())));
+        assert_eq!(r.status, 200);
+        let copia = json_de(&r)["item"].clone();
+        assert_eq!(copia["nombre"], "Pan");
+        assert_eq!(copia["comprado"], false);
+        assert_eq!(copia["creado_por_nombre"], "Arturo");
+        assert!(copia["orden"].as_i64().unwrap() > huevos["orden"].as_i64().unwrap());
+        let r = app.manejar(&pet("GET", "/api/actividad", Value::Null, Some(cookie.clone())));
+        assert!(json_de(&r)["items"][0]["texto"].as_str().unwrap().contains("duplicó"));
+        // Habituales: la leche favorita ya está pendiente, no se duplica;
+        // al comprarla, habituales la vuelve a añadir una sola vez.
+        let r = app.manejar(&pet("POST", "/api/shopping/habituales",
+            json!({}), Some(cookie.clone())));
+        assert_eq!(json_de(&r)["anadidos"], 0);
+        app.manejar(&pet("POST", &format!("/api/shopping/{}/toggle", leche["id"]),
+            json!({}), Some(cookie.clone())));
+        let r = app.manejar(&pet("POST", "/api/shopping/habituales",
+            json!({}), Some(cookie.clone())));
+        assert_eq!(json_de(&r)["anadidos"], 1);
+        let r = app.manejar(&pet("POST", "/api/shopping/habituales",
+            json!({}), Some(cookie.clone())));
+        assert_eq!(json_de(&r)["anadidos"], 0);
+        // Buscador global en varias fuentes, sin distinguir mayúsculas.
+        crear("/api/tasks", json!({"titulo": "Comprar LECHE de avena"}));
+        crear("/api/notes", json!({"titulo": "Receta", "contenido": "con leche y canela"}));
+        let seccion = crear("/api/secciones",
+            json!({"nombre": "Mascotas", "plantilla": "lista"}));
+        assert_eq!(seccion["slug"], "mascotas");
+        crear("/api/secciones/mascotas/items", json!({"titulo": "Leche para el gato"}));
+        let r = app.manejar(&pet("GET", "/api/buscar?q=leche", Value::Null,
+            Some(cookie.clone())));
+        let resultados = json_de(&r)["items"].clone();
+        let tipos: Vec<&str> = resultados.as_array().unwrap()
+            .iter().map(|i| i["tipo"].as_str().unwrap()).collect();
+        for tipo in ["compra", "tareas", "notas", "mascotas"] {
+            assert!(tipos.contains(&tipo), "falta {tipo} en {tipos:?}");
+        }
+        let generico = resultados.as_array().unwrap()
+            .iter().find(|i| i["tipo"] == "mascotas").unwrap();
+        assert_eq!(generico["seccion_nombre"], "Mascotas");
+        assert_eq!(generico["creado_por_nombre"], "Arturo");
+        let r = app.manejar(&pet("GET", "/api/buscar?q=", Value::Null, Some(cookie.clone())));
+        assert_eq!(json_de(&r)["items"].as_array().unwrap().len(), 0);
+        // Orden y duplicar también en genéricos.
+        let pienso = crear("/api/secciones/mascotas/items", json!({"titulo": "Pienso"}));
+        let r = app.manejar(&pet("GET", "/api/secciones/mascotas/items",
+            Value::Null, Some(cookie.clone())));
+        let items = json_de(&r)["items"].clone();
+        let ids: Vec<Value> = items.as_array().unwrap().iter().rev()
+            .map(|i| i["id"].clone()).collect();
+        let r = app.manejar(&pet("POST", "/api/secciones/mascotas/items/orden",
+            json!({"ids": ids}), Some(cookie.clone())));
+        assert_eq!(json_de(&r)["items"][0]["titulo"], "Pienso");
+        let r = app.manejar(&pet("POST",
+            &format!("/api/secciones/mascotas/items/{}/duplicar", pienso["id"]),
+            json!({}), Some(cookie.clone())));
+        assert_eq!(json_de(&r)["item"]["titulo"], "Pienso");
+        assert_eq!(json_de(&r)["item"]["hecho"], false);
+    }
+
+    #[test]
+    fn tarea_repetida_crea_la_siguiente() {
+        let (app, _dir) = app_temporal("repetida");
+        let cookie = crear_admin(&app);
+        crear_mama(&app, &cookie);
+        let r = app.manejar(&pet("POST", "/api/tasks", json!({
+            "titulo": "Revisar la caldera", "fecha": "2026-12-21",
+            "prioridad": "alta", "responsable_id": 2, "repetir": "semanal"
+        }), Some(cookie.clone())));
+        assert_eq!(r.status, 201, "{}", String::from_utf8_lossy(&r.cuerpo));
+        let tarea = json_de(&r)["item"].clone();
+        assert_eq!(tarea["prioridad"], "alta");
+        assert_eq!(tarea["responsable_id"], 2);
+        assert_eq!(tarea["responsable_nombre"], "Mamá");
+        assert_eq!(tarea["repetir"], "semanal");
+        for cuerpo in [
+            json!({"titulo": "X", "prioridad": "urgente"}),
+            json!({"titulo": "X", "responsable_id": 999}),
+            json!({"titulo": "X", "repetir": "mensual"}),
+        ] {
+            assert_eq!(app.manejar(&pet("POST", "/api/tasks", cuerpo,
+                Some(cookie.clone()))).status, 400);
+        }
+        // Al completarla nace la siguiente una semana después.
+        let r = app.manejar(&pet("POST",
+            &format!("/api/tasks/{}/toggle", tarea["id"]),
+            json!({}), Some(cookie.clone())));
+        let respuesta = json_de(&r);
+        assert_eq!(respuesta["item"]["completada"], true);
+        let siguiente = &respuesta["siguiente"];
+        assert_eq!(siguiente["fecha"], "2026-12-28");
+        assert_eq!(siguiente["completada"], false);
+        assert_eq!(siguiente["prioridad"], "alta");
+        assert_eq!(siguiente["responsable_id"], 2);
+        assert_eq!(siguiente["repetir"], "semanal");
+        assert_eq!(siguiente["creado_por_nombre"], "Arturo");
+        // Descompletar no crea otra.
+        let r = app.manejar(&pet("POST",
+            &format!("/api/tasks/{}/toggle", tarea["id"]),
+            json!({}), Some(cookie.clone())));
+        assert!(json_de(&r).get("siguiente").is_none());
+        // Diaria sin fecha: la siguiente es mañana.
+        let r = app.manejar(&pet("POST", "/api/tasks",
+            json!({"titulo": "Regar", "repetir": "diaria"}), Some(cookie.clone())));
+        let diaria = json_de(&r)["item"].clone();
+        assert_eq!(diaria["prioridad"], "normal");
+        let r = app.manejar(&pet("POST",
+            &format!("/api/tasks/{}/toggle", diaria["id"]),
+            json!({}), Some(cookie.clone())));
+        let manana = (Local::now().date_naive() + chrono::Duration::days(1))
+            .format("%Y-%m-%d").to_string();
+        assert_eq!(json_de(&r)["siguiente"]["fecha"], manana);
+    }
+
+    #[test]
+    fn nota_color_foto_y_recordatorio_pospuesto() {
+        let (app, _dir) = app_temporal("nota-foto");
+        let cookie = crear_admin(&app);
+        let r = app.manejar(&pet("POST", "/api/notes",
+            json!({"titulo": "Cumpleaños", "contenido": "Tarta", "color": "#ec4899"}),
+            Some(cookie.clone())));
+        assert_eq!(r.status, 201);
+        let nota = json_de(&r)["item"].clone();
+        assert_eq!(nota["color"], "#ec4899");
+        assert_eq!(nota["tiene_foto"], false);
+        assert_eq!(nota["foto_url"], Value::Null);
+        assert!(nota.get("foto").is_none());
+        assert_eq!(app.manejar(&pet("POST", "/api/notes",
+            json!({"titulo": "X", "color": "#123456"}), Some(cookie.clone()))).status, 400);
+        let jpeg = b64_codificar(&[0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]);
+        let r = app.manejar(&pet("POST", &format!("/api/notes/{}/foto", nota["id"]),
+            json!({"foto": format!("data:image/jpeg;base64,{jpeg}")}), Some(cookie.clone())));
+        assert_eq!(r.status, 200);
+        let con_foto = json_de(&r)["item"].clone();
+        assert_eq!(con_foto["tiene_foto"], true);
+        assert_eq!(con_foto["foto_url"], format!("/api/notes/{}/foto", nota["id"]));
+        assert!(con_foto.get("foto").is_none());
+        let r = app.manejar(&pet("GET", &format!("/api/notes/{}/foto", nota["id"]),
+            Value::Null, Some(cookie.clone())));
+        assert_eq!(r.status, 200);
+        assert_eq!(r.tipo, "image/jpeg");
+        // Duplicar copia el color pero NO la foto (decisión documentada).
+        let r = app.manejar(&pet("POST", &format!("/api/notes/{}/duplicar", nota["id"]),
+            json!({}), Some(cookie.clone())));
+        assert_eq!(json_de(&r)["item"]["color"], "#ec4899");
+        assert_eq!(json_de(&r)["item"]["tiene_foto"], false);
+        let r = app.manejar(&pet("DELETE", &format!("/api/notes/{}/foto", nota["id"]),
+            Value::Null, Some(cookie.clone())));
+        assert_eq!(json_de(&r)["item"]["tiene_foto"], false);
+        assert_eq!(app.manejar(&pet("GET", &format!("/api/notes/{}/foto", nota["id"]),
+            Value::Null, Some(cookie.clone()))).status, 404);
+        // Posponer un recordatorio.
+        let r = app.manejar(&pet("POST", "/api/reminders",
+            json!({"titulo": "Pastilla", "hora": "23:59"}), Some(cookie.clone())));
+        let recordatorio = json_de(&r)["item"].clone();
+        assert_eq!(recordatorio["pospuesto_hasta"], Value::Null);
+        for minutos in [2, 2000] {
+            assert_eq!(app.manejar(&pet("POST",
+                &format!("/api/reminders/{}/posponer", recordatorio["id"]),
+                json!({"minutos": minutos}), Some(cookie.clone()))).status, 400);
+        }
+        let r = app.manejar(&pet("POST",
+            &format!("/api/reminders/{}/posponer", recordatorio["id"]),
+            json!({"minutos": 10}), Some(cookie.clone())));
+        assert_eq!(r.status, 200);
+        let respuesta = json_de(&r);
+        assert!(respuesta["item"]["pospuesto_hasta"].as_str().is_some());
+        assert!(respuesta["proximos"].as_array().unwrap().iter().any(|p| {
+            p["id"] == recordatorio["id"] && p["cuando"] == "pospuesto"
+        }));
+        // La copia de un recordatorio no hereda el pospuesto.
+        let r = app.manejar(&pet("POST",
+            &format!("/api/reminders/{}/duplicar", recordatorio["id"]),
+            json!({}), Some(cookie)));
+        assert_eq!(json_de(&r)["item"]["pospuesto_hasta"], Value::Null);
+        // proximos(): lo pospuesto va primero y suprime la hora normal.
+        let ahora = Local::now();
+        let lista = vec![json!({
+            "id": 9, "titulo": "Pastilla",
+            "hora": (ahora + chrono::Duration::minutes(5)).format("%H:%M").to_string(),
+            "dias": [0,1,2,3,4,5,6], "nota": "", "activo": true, "ultimo_hecho": null,
+            "pospuesto_hasta": (ahora + chrono::Duration::minutes(30))
+                .format("%Y-%m-%d %H:%M").to_string()
+        })];
+        let salida = proximos(&lista);
+        assert_eq!(salida[0]["cuando"], "pospuesto");
+        assert_eq!(salida[0]["hora"],
+            (ahora + chrono::Duration::minutes(30)).format("%H:%M").to_string());
+    }
+
+    #[test]
+    fn perfil_insignias_y_frase() {
+        let (app, _dir) = app_temporal("perfil");
+        let cookie = crear_admin(&app);
+        let r = app.manejar(&pet("PATCH", "/api/yo", json!({
+            "frase": "El de las copias de seguridad",
+            "acento": "#22c55e",
+            "preferencias": {"letra_grande": true, "tema": "oscuro"}
+        }), Some(cookie.clone())));
+        assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.cuerpo));
+        let usuario = json_de(&r)["usuario"].clone();
+        assert_eq!(usuario["frase"], "El de las copias de seguridad");
+        assert_eq!(usuario["acento"], "#22c55e");
+        assert_eq!(usuario["preferencias"]["tema"], "oscuro");
+        for cuerpo in [
+            json!({"acento": "#123456"}),
+            json!({"frase": "x".repeat(121)}),
+            json!({"preferencias": [1, 2]}),
+            json!({"preferencias": {"relleno": "x".repeat(5000)}}),
+        ] {
+            assert_eq!(app.manejar(&pet("PATCH", "/api/yo", cuerpo,
+                Some(cookie.clone()))).status, 400);
+        }
+        // Insignias: completar una tarea consigue la primera.
+        let insignia = |app: &App, cookie: &str, id: &str| {
+            let r = app.manejar(&pet("GET", "/api/insignias", Value::Null,
+                Some(cookie.to_string())));
+            json_de(&r)["items"].as_array().unwrap().iter()
+                .find(|i| i["id"] == id).unwrap().clone()
+        };
+        assert_eq!(insignia(&app, &cookie, "primera-tarea")["conseguida"], false);
+        let r = app.manejar(&pet("POST", "/api/tasks",
+            json!({"titulo": "Una tarea"}), Some(cookie.clone())));
+        let tarea_id = json_de(&r)["item"]["id"].clone();
+        app.manejar(&pet("POST", &format!("/api/tasks/{tarea_id}/toggle"),
+            json!({}), Some(cookie.clone())));
+        let primera = insignia(&app, &cookie, "primera-tarea");
+        assert_eq!(primera["conseguida"], true);
+        assert_eq!(primera["progreso"], 1);
+        assert_eq!(insignia(&app, &cookie, "seccion-1")["conseguida"], false);
+        // Frase del día: por defecto hay una; solo el admin la cambia.
+        let r = app.manejar(&pet("GET", "/api/frase", Value::Null, Some(cookie.clone())));
+        assert!(!json_de(&r)["frase"].as_str().unwrap().is_empty());
+        let cookie_mama = crear_mama(&app, &cookie);
+        assert_eq!(app.manejar(&pet("PUT", "/api/frase",
+            json!({"frases": ["Hola"]}), Some(cookie_mama.clone()))).status, 403);
+        assert_eq!(app.manejar(&pet("POST", "/api/secciones/orden",
+            json!({"ids": []}), Some(cookie_mama))).status, 403);
+        let r = app.manejar(&pet("PUT", "/api/frase",
+            json!({"frases": ["Frase única de prueba"]}), Some(cookie.clone())));
+        assert_eq!(r.status, 200);
+        let r = app.manejar(&pet("GET", "/api/frase", Value::Null, Some(cookie.clone())));
+        assert_eq!(json_de(&r)["frase"], "Frase única de prueba");
+        for cuerpo in [
+            json!({"frases": []}),
+            json!({"frases": vec!["x"; 31]}),
+            json!({"frases": ["x".repeat(141)]}),
+        ] {
+            assert_eq!(app.manejar(&pet("PUT", "/api/frase", cuerpo,
+                Some(cookie.clone()))).status, 400);
+        }
+    }
+
+    #[test]
+    fn seccion_fechas_editar_y_export_import() {
+        let (app, _dir) = app_temporal("fechas");
+        let cookie = crear_admin(&app);
+        let r = app.manejar(&pet("POST", "/api/secciones", json!({
+            "nombre": "Cumpleaños", "icono": "🎂", "color": "#ec4899",
+            "plantilla": "fechas"
+        }), Some(cookie.clone())));
+        assert_eq!(r.status, 201, "{}", String::from_utf8_lossy(&r.cuerpo));
+        let seccion = json_de(&r)["item"].clone();
+        assert_eq!(seccion["slug"], "cumpleanos");
+        let r = app.manejar(&pet("POST", "/api/secciones/cumpleanos/items",
+            json!({"titulo": "Mamá", "fecha": "2027-05-01"}), Some(cookie.clone())));
+        assert_eq!(r.status, 201);
+        assert_eq!(json_de(&r)["item"]["fecha"], "2027-05-01");
+        assert_eq!(app.manejar(&pet("POST", "/api/secciones/cumpleanos/items",
+            json!({"titulo": "Sin fecha"}), Some(cookie.clone()))).status, 400);
+        assert_eq!(app.manejar(&pet("POST", "/api/secciones/cumpleanos/items",
+            json!({"titulo": "Imposible", "fecha": "2027-02-30"}),
+            Some(cookie.clone()))).status, 400);
+        // Editar la sección: nombre/icono/color/plantilla; el slug no cambia.
+        let r = app.manejar(&pet("PATCH",
+            &format!("/api/secciones/{}", seccion["id"]),
+            json!({"nombre": "Días especiales", "icono": "🎉", "color": "#f59e0b",
+                   "plantilla": "fechas"}), Some(cookie.clone())));
+        assert_eq!(r.status, 200);
+        assert_eq!(json_de(&r)["item"]["nombre"], "Días especiales");
+        assert_eq!(json_de(&r)["item"]["slug"], "cumpleanos");
+        let r = app.manejar(&pet("GET", "/api/secciones", Value::Null, Some(cookie.clone())));
+        let inicio = json_de(&r)["items"].as_array().unwrap().iter()
+            .find(|s| s["slug"] == "inicio").unwrap()["id"].clone();
+        assert_eq!(app.manejar(&pet("PATCH", &format!("/api/secciones/{inicio}"),
+            json!({"plantilla": "lista"}), Some(cookie.clone()))).status, 400);
+        // Orden de secciones (admin).
+        let r = app.manejar(&pet("GET", "/api/secciones", Value::Null, Some(cookie.clone())));
+        let ids: Vec<Value> = json_de(&r)["items"].as_array().unwrap().iter().rev()
+            .map(|s| s["id"].clone()).collect();
+        let r = app.manejar(&pet("POST", "/api/secciones/orden",
+            json!({"ids": ids}), Some(cookie.clone())));
+        assert_eq!(r.status, 200);
+        assert_eq!(json_de(&r)["items"][0]["slug"], "cumpleanos");
+        // Export con secciones y campos nuevos, sin fotos binarias.
+        app.manejar(&pet("POST", "/api/shopping",
+            json!({"nombre": "Café", "favorito": true}), Some(cookie.clone())));
+        app.manejar(&pet("POST", "/api/tasks",
+            json!({"titulo": "Pagar", "prioridad": "baja", "repetir": "semanal"}),
+            Some(cookie.clone())));
+        app.manejar(&pet("POST", "/api/notes",
+            json!({"titulo": "Nota", "color": "#22c55e"}), Some(cookie.clone())));
+        let r = app.manejar(&pet("GET", "/api/export", Value::Null, Some(cookie.clone())));
+        let datos = json_de(&r)["datos"].clone();
+        assert_eq!(datos["secciones"][0]["slug"], "cumpleanos");
+        assert_eq!(datos["secciones"][0]["items"][0]["fecha"], "2027-05-01");
+        assert_eq!(datos["compra"][0]["favorito"], true);
+        assert_eq!(datos["tareas"][0]["prioridad"], "baja");
+        assert_eq!(datos["notas"][0]["color"], "#22c55e");
+        assert!(datos["notas"][0].get("foto").is_none());
+        // Import de la propia copia: todo vuelve.
+        let r = app.manejar(&pet("POST", "/api/import",
+            json!({"datos": datos}), Some(cookie.clone())));
+        assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.cuerpo));
+        assert_eq!(json_de(&r)["importado"]["secciones"], 1);
+        let r = app.manejar(&pet("GET", "/api/secciones/cumpleanos/items",
+            Value::Null, Some(cookie.clone())));
+        assert_eq!(json_de(&r)["items"][0]["fecha"], "2027-05-01");
+        let r = app.manejar(&pet("GET", "/api/shopping", Value::Null, Some(cookie.clone())));
+        assert_eq!(json_de(&r)["items"][0]["favorito"], true);
+        // Copia vieja sin secciones: las secciones actuales se conservan.
+        let vieja = json!({"aplicacion": "casapanel-homelab",
+            "compra": [{"nombre": "Arroz"}], "tareas": [], "recordatorios": [],
+            "notas": [], "contactos": []});
+        let r = app.manejar(&pet("POST", "/api/import",
+            json!({"datos": vieja}), Some(cookie.clone())));
+        assert_eq!(r.status, 200);
+        let r = app.manejar(&pet("GET", "/api/secciones", Value::Null, Some(cookie)));
+        assert!(json_de(&r)["items"].as_array().unwrap()
+            .iter().any(|s| s["slug"] == "cumpleanos"));
+    }
+
+    #[test]
+    fn migracion_desde_esquema_antiguo() {
+        // BD estilo 0.4.0: sections sin «fechas», sin columnas nuevas.
+        let dir = std::env::temp_dir().join(format!(
+            "casapanel-test-migracion-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let ruta = dir.join("vieja.db");
+        {
+            let conn = Connection::open(&ruta).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE sections (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE,
+                    nombre TEXT NOT NULL, icono TEXT NOT NULL DEFAULT '🏠',
+                    color TEXT NOT NULL DEFAULT '#6366f1',
+                    plantilla TEXT NOT NULL DEFAULT 'lista'
+                        CHECK(plantilla IN ('lista','notas','recordatorios','contactos','sistema')),
+                    visible INTEGER NOT NULL DEFAULT 1, orden INTEGER NOT NULL DEFAULT 0,
+                    es_sistema INTEGER NOT NULL DEFAULT 0,
+                    creado_por INTEGER, creado_en TEXT NOT NULL DEFAULT (datetime('now')));
+                 CREATE TABLE generic_items (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    section_id INTEGER NOT NULL REFERENCES sections(id) ON DELETE CASCADE,
+                    titulo TEXT NOT NULL, detalle TEXT NOT NULL DEFAULT '',
+                    hora TEXT, telefono TEXT NOT NULL DEFAULT '',
+                    hecho INTEGER NOT NULL DEFAULT 0, ultimo_hecho TEXT,
+                    creado_por INTEGER, hecho_por INTEGER,
+                    creado_en TEXT NOT NULL DEFAULT (datetime('now')));
+                 CREATE TABLE shopping_items (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT NOT NULL,
+                    cantidad TEXT NOT NULL DEFAULT '',
+                    categoria TEXT NOT NULL DEFAULT 'General',
+                    comprado INTEGER NOT NULL DEFAULT 0,
+                    creado_en TEXT NOT NULL DEFAULT (datetime('now')), comprado_en TEXT);
+                 INSERT INTO sections(slug, nombre, plantilla, orden)
+                    VALUES('mascotas', 'Mascotas', 'lista', 7);
+                 INSERT INTO generic_items(section_id, titulo) VALUES(1, 'Pienso');
+                 INSERT INTO shopping_items(nombre) VALUES('Leche');",
+            ).unwrap();
+        }
+        let conn = abrir_db(&ruta);
+        // Datos preservados y orden rellenado con orden=id.
+        let orden: i64 = conn.query_row(
+            "SELECT orden FROM generic_items WHERE titulo='Pienso'", [], |r| r.get(0)).unwrap();
+        assert_eq!(orden, 1);
+        let orden: i64 = conn.query_row(
+            "SELECT orden FROM shopping_items WHERE nombre='Leche'", [], |r| r.get(0)).unwrap();
+        assert_eq!(orden, 1);
+        // La plantilla fechas ya cabe y la FK de genéricos sigue viva.
+        conn.execute(
+            "INSERT INTO sections(slug, nombre, plantilla) VALUES('cumples','Cumples','fechas')",
+            []).unwrap();
+        let sid = conn.last_insert_rowid();
+        conn.execute(
+            "INSERT INTO generic_items(section_id, titulo, fecha) VALUES(?,'Mamá','2027-05-01')",
+            params![sid]).unwrap();
+        drop(conn);
+        // Segunda apertura: migración idempotente.
+        let conn = abrir_db(&ruta);
+        let n: i64 = conn.query_row("SELECT COUNT(*) FROM sections", [], |r| r.get(0)).unwrap();
+        assert!(n >= 9);
     }
 
     #[test]

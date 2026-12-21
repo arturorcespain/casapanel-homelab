@@ -1,4 +1,4 @@
-/* CasaPanel Homelab 0.4.0 — diseño visual por aplicaciones.
+/* CasaPanel Homelab 0.5.0 — diseño visual por aplicaciones.
    Sin dependencias: CSS moderno con variables, temas claro/oscuro,
    modo accesible y tres disposiciones (móvil / tablet / ordenador). */
 
@@ -654,3 +654,111 @@ html.accesible .ayuda { font-size: 1.3rem; }
 .secciones-admin .fila { flex-wrap: wrap; }
 .secciones-admin .fila-titulo { overflow-wrap: normal; word-break: keep-all; }
 .secciones-admin .fila-acciones { flex: 1 1 100%; justify-content: flex-start; }
+
+/* ---------- 0.5.0: mover, buscar, añadir rápido y caprichos ---------- */
+.buscar-cabecera { flex: 1 1 220px; max-width: 380px; min-width: 0; }
+.buscar-cabecera input { min-height: 48px; border-radius: 999px; }
+#btn-buscar { display: none; text-decoration: none; }
+.btn-anadir { background: var(--primario); border-color: transparent; color: #fff; }
+.icono-mas { font-size: 1.25rem; font-weight: 800; line-height: 1; }
+.asa-arrastre {
+  min-width: 40px; min-height: 48px; border: none; border-radius: 12px; cursor: grab;
+  background: transparent; color: var(--texto-suave); font-size: 1.3rem; font-weight: 800;
+  touch-action: none; flex: 0 0 auto; padding: 0 .2rem;
+}
+.asa-arrastre:active { cursor: grabbing; background: var(--fondo-suave); }
+.btn-mini {
+  min-width: 40px; min-height: 44px; border: 1px solid var(--borde); border-radius: 12px;
+  background: var(--superficie-2); color: var(--texto); cursor: pointer; font-weight: 800;
+  flex: 0 0 auto; padding: 0 .3rem;
+}
+.btn-mini:disabled { opacity: .4; cursor: default; }
+html.accesible .asa-arrastre, html.accesible .btn-mini { min-width: 52px; min-height: 56px; }
+.arrastrando { opacity: .75; box-shadow: var(--sombra-hover); outline: 2px dashed var(--primario); }
+.fila { flex-wrap: wrap; }
+.fila-texto { flex: 1 1 150px; }
+.btn-favorito {
+  min-width: 48px; min-height: 48px; border: none; border-radius: 14px; cursor: pointer;
+  background: transparent; color: var(--borde); font-size: 1.6rem; line-height: 1; flex: 0 0 auto;
+}
+.btn-favorito.activo { color: #f59e0b; }
+.cantidad-control { display: inline-flex; align-items: center; gap: .3rem; }
+.compra-acciones { margin: -.4rem 0 1.1rem; }
+.etiqueta.prioridad-alta { background: #fee2e2; color: #991b1b; }
+html[data-tema="oscuro"] .etiqueta.prioridad-alta { background: #450a0a; color: #fca5a5; }
+.etiqueta.responsable { gap: .4rem; }
+.responsable-opciones, .colores-nota { margin: .9rem 0; }
+.responsable-opcion, .color-opcion { display: inline-flex; align-items: center; gap: .4rem; }
+.muestra-color { width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--borde); display: inline-block; }
+.muestra-color.nota-amarilla { background: #fde047; } .muestra-color.nota-rosa { background: #f9a8d4; }
+.muestra-color.nota-verde { background: #86efac; } .muestra-color.nota-azul { background: #93c5fd; }
+.muestra-color.nota-lila { background: #c4b5fd; }
+.nota-foto { width: 100%; border-radius: 14px; margin: .4rem 0 .7rem; object-fit: cover; max-height: 260px; }
+.btn-posponer { background: rgba(255,255,255,.22); color: #fff; border-color: rgba(255,255,255,.5); }
+.semana { display: grid; gap: .7rem; grid-template-columns: repeat(7, 1fr); margin-bottom: 1.4rem; }
+.semana-dia {
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-s);
+  padding: .7rem .8rem; min-width: 0;
+}
+.semana-dia.hoy { border: 2px solid #ec4899; }
+.semana-dia h3 { margin: 0 0 .45rem; font-size: .95rem; }
+.semana-dia p { margin: .3rem 0; overflow-wrap: anywhere; font-size: .95rem; }
+.inicio-acciones { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-bottom: 1.2rem; }
+.buscar-inicio { flex: 1 1 220px; margin: 0; }
+.frase-propia { font-size: 1.15rem; font-weight: 650; margin: .2rem 0 0; overflow-wrap: anywhere; }
+.frase-dia { color: var(--texto-suave); font-style: italic; margin: .25rem 0 0; overflow-wrap: anywhere; }
+.bloque-inicio { margin-bottom: 1.2rem; }
+.bloque-inicio .chips { margin: 0; }
+.bloque-cabecera {
+  display: flex; align-items: center; gap: .4rem; font-weight: 750;
+  background: var(--fondo-suave); border: 1.5px dashed var(--primario);
+  border-radius: var(--radio-s); padding: .3rem .6rem; margin-bottom: .6rem;
+}
+.bloque-cabecera span { flex: 1; min-width: 0; }
+.dia-especial {
+  display: flex; gap: 1rem; align-items: center; text-decoration: none; color: var(--texto);
+}
+.dia-especial-icono { font-size: 2.2rem; line-height: 1; flex: 0 0 auto; }
+.dia-especial small { display: block; color: var(--texto-suave); font-weight: 650; }
+.sorteo { text-align: center; margin-bottom: 1.2rem; }
+.sorteo h2 { margin-top: 0; }
+.sorteo-resultado { display: flex; flex-direction: column; align-items: center; gap: .5rem; font-size: 1.4rem; }
+.anadir-tipos { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.anadir-tipo {
+  min-height: 52px; padding: .55rem 1rem; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid var(--borde); background: var(--superficie-2); color: var(--texto);
+  font-weight: 750;
+}
+.anadir-tipo.activo { background: var(--primario); border-color: transparent; color: #fff; }
+#form-anadir-rapido { display: grid; gap: .8rem; margin-bottom: 1rem; }
+.resultado-buscar { text-decoration: none; color: var(--texto); }
+.resultado-buscar .fila-titulo, .resultado-buscar .fila-detalle { display: flex; }
+.rejilla-insignias { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); margin-bottom: 1.4rem; }
+.insignia { text-align: center; }
+.insignia-icono { font-size: 2.6rem; line-height: 1.1; display: block; }
+.insignia h3 { margin: .4rem 0 .2rem; overflow-wrap: anywhere; }
+.insignia p { margin: .2rem 0; color: var(--texto-suave); }
+.insignia.pendiente { opacity: .55; filter: grayscale(.8); }
+.insignia-progreso { font-weight: 800; color: var(--texto) !important; }
+.barra-progreso { height: 12px; border-radius: 999px; background: var(--fondo-suave); overflow: hidden; margin-top: .6rem; }
+.barra-progreso span { display: block; height: 100%; background: var(--primario); border-radius: 999px; }
+.cuenta-atras { font-size: 2rem; line-height: 1; flex: 0 0 auto; }
+.confeti { position: fixed; inset: 0; z-index: 95; pointer-events: none; }
+.toast a.toast-deshacer { text-decoration: none; display: inline-flex; align-items: center; }
+@media (max-width: 1024px) {
+  .semana { grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-width: 680px) {
+  .buscar-cabecera { display: none; }
+  #btn-buscar { display: inline-flex; }
+  #btn-refrescar { display: none; }
+  .barra-superior .btn-icono { min-width: 44px; min-height: 44px; padding: .35rem .5rem; }
+  .semana { grid-template-columns: 1fr 1fr; }
+  .inicio-acciones .btn { flex: 1 1 auto; }
+  .fila-acciones { flex: 1 1 100%; justify-content: flex-end; }
+  .nota-acciones, .contacto-acciones { flex: none; }
+}
+@media (max-width: 420px) {
+  .semana { grid-template-columns: 1fr; }
+  #btn-tema { display: none; }
+}
