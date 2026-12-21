@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "casapanel-homelab"
-version = "0.1.0"
+version = "0.2.0"
 description = "Panel web familiar para un servidor doméstico: servicios, compra, tareas, recordatorios y notas. Solo biblioteca estándar de Python."
 readme = "README.md"
 requires-python = ">=3.11"

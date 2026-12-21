@@ -31,6 +31,23 @@ from .system_metrics import collect_metrics
 STATIC_DIR = Path(__file__).parent / "static"
 MAX_BODY_BYTES = 64 * 1024
 
+# Archivos PWA servidos desde la raíz (el service worker necesita ese ámbito).
+ARCHIVOS_RAIZ = {
+    "/manifest.webmanifest": "manifest.webmanifest",
+    "/sw.js": "sw.js",
+    "/icon.svg": "icon.svg",
+    "/icon-192.png": "icon-192.png",
+    "/icon-512.png": "icon-512.png",
+}
+TIPOS_MIME = {
+    ".webmanifest": "application/manifest+json",
+    ".svg": "image/svg+xml",
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".html": "text/html",
+    ".png": "image/png",
+}
+
 
 class CasaPanelApp:
     """Agrupa configuración, BD, repositorios, monitor y autenticación."""
@@ -110,15 +127,27 @@ def make_handler(app: CasaPanelApp) -> type[BaseHTTPRequestHandler]:
                 self._send_error_json(404, "No encontrado.")
                 return
             body = path.read_bytes()
-            content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+            content_type = (
+                TIPOS_MIME.get(path.suffix.lower())
+                or mimetypes.guess_type(path.name)[0]
+                or "application/octet-stream"
+            )
             if content_type.startswith("text/") or content_type in {
-                "application/javascript", "text/javascript",
+                "application/javascript", "application/manifest+json",
             }:
                 content_type += "; charset=utf-8"
             self.send_response(200)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("X-Content-Type-Options", "nosniff")
+            if safe == "sw.js":
+                # El service worker debe revalidarse siempre y controlar "/".
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Service-Worker-Allowed", "/")
+            elif path.suffix.lower() in {".png", ".svg", ".webmanifest"}:
+                self.send_header("Cache-Control", "public, max-age=86400")
+            else:
+                self.send_header("Cache-Control", "no-cache")
             self.end_headers()
             self.wfile.write(body)
 
@@ -163,6 +192,9 @@ def make_handler(app: CasaPanelApp) -> type[BaseHTTPRequestHandler]:
                 return
             if method == "GET" and path.startswith("/static/"):
                 self._serve_static(path.removeprefix("/static/"))
+                return
+            if method == "GET" and path in ARCHIVOS_RAIZ:
+                self._serve_static(ARCHIVOS_RAIZ[path])
                 return
 
             # Salud: siempre pública (la usa el healthcheck de Docker).

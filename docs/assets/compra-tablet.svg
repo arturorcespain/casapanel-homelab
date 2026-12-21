@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 700" role="img" aria-label="CasaPanel, lista de la compra en tablet">
+<defs><linearGradient id="g-inicio" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient><linearGradient id="g-compra" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#059669"/></linearGradient><linearGradient id="g-tareas" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#ea580c"/></linearGradient><linearGradient id="g-recordatorios" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ec4899"/><stop offset="1" stop-color="#e11d48"/></linearGradient><linearGradient id="g-notas" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#7c3aed"/></linearGradient><linearGradient id="g-familia" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset="1" stop-color="#f97316"/></linearGradient><linearGradient id="g-sistema" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#06b6d4"/><stop offset="1" stop-color="#2563eb"/></linearGradient><linearGradient id="g-ayuda" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient><linearGradient id="g-marca" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#14b8a6"/></linearGradient><linearGradient id="g-gris" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#64748b"/><stop offset="1" stop-color="#334155"/></linearGradient></defs>
+<rect width="1024" height="700" fill="#f3f5fb"/>
+<rect x="0" y="0" width="92" height="700" fill="#ffffff"/><line x1="92" y1="0" x2="92" y2="700" stroke="#dfe6f2"/>
+<rect x="22" y="20" width="48" height="48" rx="15" fill="url(#g-marca)"/><g transform="translate(32.56,30.560000000000002) scale(1.12)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></g>
+<rect x="27" y="96" width="38" height="38" rx="12" fill="url(#g-inicio)"/><g transform="translate(35.36,104.36) scale(0.8866666666666667)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></g>
+<rect x="10" y="160" width="72" height="64" rx="16" fill="#e9edf7"/>
+<rect x="27" y="168" width="38" height="38" rx="12" fill="url(#g-compra)"/><g transform="translate(35.36,176.36) scale(0.8866666666666667)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M2.5 3h2l2.6 12.5a2 2 0 0 0 2 1.5h8.7a2 2 0 0 0 2-1.6L21.5 7H6"/></g>
+<rect x="27" y="240" width="38" height="38" rx="12" fill="url(#g-tareas)"/><g transform="translate(35.36,248.36) scale(0.8866666666666667)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/><path d="M8.5 17.5h7"/></g>
+<rect x="27" y="312" width="38" height="38" rx="12" fill="url(#g-recordatorios)"/><g transform="translate(35.36,320.36) scale(0.8866666666666667)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></g>
+<rect x="27" y="384" width="38" height="38" rx="12" fill="url(#g-notas)"/><g transform="translate(35.36,392.36) scale(0.8866666666666667)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v6h6"/><path d="M9 13h6M9 17h4"/></g>
+<rect x="27" y="456" width="38" height="38" rx="12" fill="url(#g-familia)"/><g transform="translate(35.36,464.36) scale(0.8866666666666667)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><circle cx="17.5" cy="9" r="2.8"/><path d="M16 15.2c2.6.2 4.7 1.7 5.4 4.8"/></g>
+<rect x="27" y="528" width="38" height="38" rx="12" fill="url(#g-sistema)"/><g transform="translate(35.36,536.36) scale(0.8866666666666667)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><circle cx="12" cy="14" r="1.6"/><path d="M2.5 20h19"/></g>
+<rect x="27" y="600" width="38" height="38" rx="12" fill="url(#g-ayuda)"/><g transform="translate(35.36,608.36) scale(0.8866666666666667)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12v1.2"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></g>
+<text x="128" y="52" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="17" font-weight="700" fill="#6366f1" text-anchor="start">‹ Volver al inicio</text>
+<rect x="128" y="66" width="860" height="132" rx="26" fill="url(#g-compra)"/><circle cx="950" cy="52" r="96" fill="#ffffff" fill-opacity="0.16"/>
+<rect x="154" y="92" width="80" height="80" rx="25.6" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-opacity="0.45"/><g transform="translate(171.6,109.6) scale(1.866666666666667)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M2.5 3h2l2.6 12.5a2 2 0 0 0 2 1.5h8.7a2 2 0 0 0 2-1.6L21.5 7H6"/></g>
+<text x="256" y="128" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="38" font-weight="800" fill="#ffffff" text-anchor="start">Compra</text>
+<text x="256" y="162" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="18" font-weight="400" fill="#ffffff" text-anchor="start">La lista de la compra de toda la familia.</text>
+<rect x="128" y="218" width="860" height="96" rx="20" fill="#ffffff" stroke="#dfe6f2"/>
+<text x="150" y="248" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="15" font-weight="700" fill="#172033" text-anchor="start">¿Qué falta?</text>
+<rect x="150" y="258" width="380" height="42" rx="12" fill="#ffffff" stroke="#dfe6f2"/>
+<text x="166" y="286" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="400" fill="#55647c" text-anchor="start">Por ejemplo: leche</text>
+<text x="552" y="248" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="15" font-weight="700" fill="#172033" text-anchor="start">Cantidad</text>
+<rect x="552" y="258" width="150" height="42" rx="12" fill="#ffffff" stroke="#dfe6f2"/>
+<text x="724" y="248" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="15" font-weight="700" fill="#172033" text-anchor="start">Categoría</text>
+<rect x="724" y="258" width="150" height="42" rx="12" fill="#ffffff" stroke="#dfe6f2"/>
+<rect x="890" y="252" width="84" height="52" rx="26" fill="url(#g-compra)"/>
+<text x="932" y="286" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="800" fill="#ffffff" text-anchor="middle">Añadir</text>
+<text x="128" y="344" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="800" fill="#55647c" text-anchor="start">LÁCTEOS</text>
+<rect x="128" y="358" width="860" height="66" rx="20" fill="#ffffff" stroke="#dfe6f2" opacity="1"/>
+<rect x="144" y="367" width="48" height="48" rx="15" fill="#f7f9fd" stroke="#dfe6f2" stroke-width="2.5"/>
+<text x="212" y="400" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Leche</text>
+<rect x="888" y="376" width="84" height="32" rx="16" fill="#e9edf7"/>
+<text x="930" y="398" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="650" fill="#172033" text-anchor="middle">2 botellas</text>
+<rect x="128" y="436" width="860" height="66" rx="20" fill="#ffffff" stroke="#dfe6f2" opacity="1"/>
+<rect x="144" y="445" width="48" height="48" rx="15" fill="#f7f9fd" stroke="#dfe6f2" stroke-width="2.5"/>
+<text x="212" y="478" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Huevos</text>
+<rect x="888" y="454" width="84" height="32" rx="16" fill="#e9edf7"/>
+<text x="930" y="476" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="650" fill="#172033" text-anchor="middle">12</text>
+<text x="128" y="526" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="800" fill="#55647c" text-anchor="start">FRUTA Y VERDURA</text>
+<rect x="128" y="540" width="860" height="66" rx="20" fill="#ffffff" stroke="#dfe6f2" opacity="1"/>
+<rect x="144" y="549" width="48" height="48" rx="15" fill="#f7f9fd" stroke="#dfe6f2" stroke-width="2.5"/>
+<text x="212" y="582" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Manzanas</text>
+<rect x="888" y="558" width="84" height="32" rx="16" fill="#e9edf7"/>
+<text x="930" y="580" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="650" fill="#172033" text-anchor="middle">1 kg</text>
+<text x="128" y="630" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="800" fill="#55647c" text-anchor="start">YA EN EL CARRO (1)</text>
+<rect x="128" y="644" width="860" height="66" rx="20" fill="#ffffff" stroke="#dfe6f2" opacity="0.62"/>
+<rect x="144" y="653" width="48" height="48" rx="15" fill="url(#g-compra)"/>
+<g transform="translate(154,663) scale(1.1666666666666667)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></g>
+<text x="212" y="686" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Detergente</text>
+</svg>

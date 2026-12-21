@@ -1,6 +1,8 @@
 # 🏠 CasaPanel Homelab
 
-**Un panel web familiar para tu servidor doméstico**, pensado para que lo use toda la casa — también tus padres — sin complicaciones: estado de tus servicios self-hosted, lista de la compra compartida, tareas, recordatorios, notas y contactos de emergencia, todo en una sola página clara y con letra grande si hace falta.
+**El panel familiar de tu servidor doméstico**, pensado para que lo use toda la casa — también tus padres — sin complicaciones: lista de la compra compartida, tareas, recordatorios con letra grande, notas, contactos de emergencia y una página de ayuda explicada fácil. **Cada cosa tiene su propia página**, con su color y su interfaz, y se ve bien en el móvil, la tablet y el ordenador.
+
+> CasaPanel es el complemento familiar de tu homelab: para ver y abrir los servicios del servidor ya está [Homarr](https://homarr.dev); CasaPanel se ocupa de lo de casa.
 
 Sin dependencias externas: **solo Python 3.11+ (biblioteca estándar) + SQLite + HTML/CSS/JS vanilla**. Se instala en un minuto con Docker o directamente con Python, y su código es lo bastante pequeño como para leerlo entero y entender qué hace.
 
@@ -8,16 +10,47 @@ Sin dependencias externas: **solo Python 3.11+ (biblioteca estándar) + SQLite +
 
 ---
 
+## 📸 Así se ve
+
+<p align="center">
+  <img src="docs/assets/inicio-movil.svg" width="260" alt="Pantalla de inicio de CasaPanel en el móvil, con tarjetas de colores para cada aplicación">
+  <img src="docs/assets/recordatorios-padres.svg" width="260" alt="Recordatorios con letra grande: lo siguiente hoy y la línea de tiempo del día">
+</p>
+
+<p align="center"><em>Inicio en el móvil: cada aplicación es una tarjeta grande de su color. Recordatorios pensados para padres: la hora en enorme y lo siguiente, destacado.</em></p>
+
+<p align="center">
+  <img src="docs/assets/compra-tablet.svg" width="720" alt="Lista de la compra de CasaPanel en tablet, con raíl lateral y productos agrupados por categoría">
+</p>
+
+<p align="center"><em>La compra en tablet: raíl lateral de aplicaciones y productos agrupados por categoría con casillas táctiles grandes.</em></p>
+
+> ¿Quieres probarla sin instalar nada? Abre el panel con `?demo=1` o genera la [demo estática](#-modo-demo-enseñarla-sin-instalar) y compártela con la familia.
+
+---
+
 ## ✨ Funciones
 
-### 🖥️ Monitorización de servicios
-- Servicios configurables (nombre, URL, icono y descripción): Nextcloud, Immich, AdGuard Home, Plex, Gitea, Zoraxy… o lo que tengas en tu homelab.
-- Comprobación HTTP con timeout, en segundo plano cada X segundos (configurable) y botón **«Comprobar ahora»**.
-- Estado **🟢 en línea / 🟡 lento / 🔴 sin respuesta**, latencia en ms, código HTTP, error si lo hay y hora del último chequeo. El estado se guarda en SQLite, así el panel muestra datos al instante al abrirlo.
+### 🧭 Cada aplicación en su propia página
+- **Inicio** (`#/inicio`): saludo según la hora, reloj, resumen del día y tarjetas grandes de colores para entrar a cada aplicación.
+- Cada app tiene **su ruta directa y compartible**, su color y su interfaz pensada para su tarea (ver tabla abajo). El botón atrás del navegador funciona como esperas.
+- Fluida en móvil, tablet y ordenador: barra inferior en el móvil, raíl de iconos en tablet y barra lateral completa en escritorio. Sin recargar la página al añadir o marcar cosas.
 
-### 📊 Métricas del servidor
+| Página | Ruta | Para quién |
+|---|---|---|
+| 🏠 Inicio | `#/inicio` | Todos: el resumen del día y el lanzador de aplicaciones |
+| 🛒 Compra | `#/compra` | Quien vaya al súper: lista compartida por categorías |
+| ✅ Tareas | `#/tareas` | Toda la familia: lo que hay que hacer en casa |
+| ⏰ Recordatorios | `#/recordatorios` | Padres: pastillas, citas y llamadas con letra enorme |
+| 📝 Notas | `#/notas` | Familia: notas como las de la nevera |
+| 👨‍👩‍👧 Familia | `#/familia` | Padres: teléfonos importantes, llamar con un toque |
+| 📊 Sistema | `#/sistema` | Quien lleva el servidor: CPU, memoria, disco y temperatura |
+| ❓ Ayuda | `#/ayuda` | Padres: todo explicado fácil, paso a paso y sin tecnicismos |
+
+### 📊 Sistema (página secundaria)
 - CPU %, carga media, memoria, disco (usado/libre), tiempo encendido (uptime) y temperatura si el hardware la expone (típico en Raspberry Pi y mini-PC).
 - Se lee de `/proc` y `/sys` en Linux; en otros sistemas los campos no disponibles se muestran como «—» sin romper nada.
+- Es una página informativa y secundaria: para los servicios del servidor, tu panel de Homarr.
 
 ### 🛒 Lista de la compra compartida
 - Añadir productos con cantidad y categoría, marcar como comprado, borrar uno a uno o **borrar todos los comprados** de golpe.
@@ -35,9 +68,14 @@ Sin dependencias externas: **solo Python 3.11+ (biblioteca estándar) + SQLite +
 - Notas de familia con título y contenido (las fijadas salen primero).
 - Contactos de emergencia configurables con enlace `tel:` para llamar con un toque desde el móvil.
 
-### 🔎 Modo accesible para padres
-- Botón **«Letra grande»**: aumenta el tamaño de letra, el contraste y el tamaño de los botones. La preferencia se guarda en el navegador de cada persona.
-- Navegación simple por secciones, botones grandes (mínimo 48 px, 64 px en modo accesible), foco visible para teclado y textos en español llano.
+### 🔎 Modo accesible y temas
+- Botón **«Aa Letra grande»**: aumenta el tamaño de letra, el contraste y el tamaño de los botones en todas las páginas. Se guarda en el navegador de cada persona.
+- **Modo claro/oscuro** con botón propio, también persistente y combinable con el modo accesible.
+- Botones táctiles de mínimo 48 px (64 px en modo accesible), foco visible para teclado, respeto a `prefers-reduced-motion` y textos en español llano.
+
+### 📱 Instalable como app (PWA)
+- Manifest e iconos propios, pantalla completa sin barra del navegador y accesos directos a Recordatorios, Compra y Ayuda.
+- El service worker cachea solo el esqueleto de la app (HTML/CSS/JS/iconos) para que abra al instante; **los datos nunca se cachean**, siempre vienen frescos del servidor.
 
 ### 🔐 Autenticación opcional por PIN
 - Si defines `CASAPANEL_PIN`, el panel pide un PIN familiar y mantiene la sesión con una cookie `HttpOnly` (7 días).
@@ -45,28 +83,55 @@ Sin dependencias externas: **solo Python 3.11+ (biblioteca estándar) + SQLite +
 
 ---
 
-## 🖼️ Cómo se ve
+## 📱 Instálala como app en móvil, tablet y ordenador
 
-La página principal, de arriba abajo:
+CasaPanel es una PWA: se instala como una aplicación normal, sin tiendas.
 
-1. **Cabecera** con el botón de letra grande y el de actualizar.
-2. **📌 Hoy en casa**: próximos recordatorios (hoy/mañana) y tarjetas con CPU, memoria, disco, temperatura y uptime.
-3. **🖥️ Servicios del servidor**: una tarjeta por servicio con su semáforo 🟢🟡🔴, latencia y enlace para abrirlo.
-4. **🛒 Compra, ✅ Tareas, ⏰ Recordatorios, 📝 Notas y ☎️ Contactos**, cada uno con su formulario corto y botones grandes.
+- **Android (Chrome)**: abre el panel → menú ⋮ → **«Añadir a pantalla de inicio»** / **«Instalar aplicación»**.
+- **iPhone/iPad (Safari)**: abre el panel → botón **Compartir** → **«Añadir a pantalla de inicio»**.
+- **Ordenador (Chrome/Edge)**: abre el panel → icono de instalar en la barra de direcciones → **«Instalar»**.
 
-*(Cuando lo tengas funcionando, añade aquí tus capturas en una carpeta `docs/capturas/` — revisa antes que no se vea ningún dominio real ni dato familiar.)*
+Queda con su icono de casita, se abre a pantalla completa y, si mantienes pulsado el icono, ofrece accesos directos a **Recordatorios**, **Compra** y **Ayuda**.
+
+## 👨‍👩‍👧 Un acceso directo solo para tus padres
+
+Cada aplicación tiene su propia dirección, así que en la tablet de tus padres puedes dejar **un solo icono que abra directamente lo que necesitan**:
+
+1. Abre en su tablet la página que quieras, por ejemplo `https://tu-panel.example/#/recordatorios` o `…/#/ayuda`.
+2. Añádela a la pantalla de inicio como en el paso anterior.
+3. Renombra el acceso a algo claro, como **«Mis pastillas»** o **«Ayuda CasaPanel»**.
+4. Activa una vez el botón **«Aa Letra grande»**: queda guardado en ese dispositivo.
+
+Ellos solo ven su página, con la letra enorme, y con el botón **Inicio** pueden llegar al resto si quieren.
+
+## 🧪 Modo demo: enseñarla sin instalar
+
+Para enseñar CasaPanel a la familia antes de montarla en el servidor:
+
+- **Con el servidor en marcha**: añade `?demo=1` a la dirección (`https://tu-panel.example/?demo=1#/inicio`). Verás una banda «Modo demo · datos de ejemplo» y podrás tocar todo —añadir a la compra, marcar tareas, pausar recordatorios— sin tocar los datos reales.
+- **Sin servidor, como archivos estáticos**: genera una carpeta demo lista para publicar en cualquier hosting estático o compartir tal cual:
+
+  ```bash
+  python3 scripts/generar_demo.py          # crea demo/ con el modo demo activado
+  python3 -m http.server -d demo 8000      # pruébala en http://localhost:8000
+  ```
+
+  En este repositorio la demo ya viene generada en `docs/demo/`: activa **GitHub Pages** (Settings → Pages → rama `main`, carpeta `/docs`) y quedará publicada para abrirla desde cualquier móvil sin instalar nada.
+
+La carpeta `demo/` es autónoma (HTML/CSS/JS e iconos, rutas relativas): súbela donde quieras y manda el enlace a la familia para que la prueben en su móvil. Los datos de ejemplo viven solo en memoria; al recargar, vuelven a empezar.
 
 ---
+
 
 ## 🏗️ Arquitectura
 
 ```
-Navegador (HTML/CSS/JS vanilla)
+Navegador (SPA HTML/CSS/JS vanilla, rutas #/compra, #/recordatorios…)
         │  fetch JSON
         ▼
 app/server.py ── http.server.ThreadingHTTPServer (solo stdlib)
    ├── app/auth.py            PIN + sesiones cookie HttpOnly
-   ├── app/monitor.py         chequeos HTTP en segundo plano (hilo + pool)
+   ├── app/monitor.py         chequeos HTTP opcionales, sin interfaz (eso es Homarr)
    ├── app/system_metrics.py  CPU/memoria/disco/uptime/temperatura (/proc, /sys)
    ├── app/reminders.py       cálculo de próximos recordatorios
    ├── app/repositories.py    CRUD con validación
@@ -81,8 +146,8 @@ Decisiones de diseño:
 
 - **Cero dependencias**: nada que instalar ni que se rompa con una actualización; auditar el código es viable.
 - **SQLite**: un archivo, transacciones, WAL; perfecto para una familia y para hacer backup copiando un fichero.
-- **Sin build de frontend**: tres archivos estáticos servidos tal cual.
-- **Configuración fuera del código**: servicios y contactos reales van en un JSON privado; el repo solo trae ejemplos `.example`.
+- **Sin build de frontend**: archivos estáticos servidos tal cual (SPA + manifest + service worker + iconos).
+- **Configuración fuera del código**: contactos reales van en un JSON privado; el repo solo trae ejemplos `.example`.
 
 ---
 
@@ -98,7 +163,7 @@ cd casapanel-homelab
 cp .env.example .env
 nano .env        # pon un PIN familiar en CASAPANEL_PIN, ajusta el puerto…
 
-# 2. (Opcional) Tus servicios y contactos reales
+# 2. (Opcional) Tus contactos reales
 cp config.example.json config.json
 nano config.json # cambia los .example por tus subdominios reales
 # y descomenta en docker-compose.yml las dos líneas de CASAPANEL_CONFIG / volumen
@@ -170,13 +235,13 @@ sudo systemctl enable --now casapanel
 | `CASAPANEL_PUERTO_HOST` | `8080` | Solo Compose: puerto publicado en el servidor. |
 | `CASAPANEL_DB` | `data/casapanel.db` | Ruta del archivo SQLite. |
 | `CASAPANEL_PIN` | *(vacío)* | PIN familiar. Vacío = sin autenticación (ver Seguridad). |
-| `CASAPANEL_CHECK_INTERVAL` | `60` | Segundos entre chequeos automáticos de servicios (mín. 10). |
+| `CASAPANEL_CHECK_INTERVAL` | `60` | Segundos entre chequeos de la API opcional de servicios (mín. 10). |
 | `CASAPANEL_CHECK_TIMEOUT` | `5` | Timeout en segundos de cada chequeo HTTP. |
 | `CASAPANEL_SLOW_MS` | `1500` | Latencia (ms) a partir de la cual un servicio es «lento». |
 | `CASAPANEL_SEED_DEMO` | `0` (`1` en Compose) | `1` crea datos de ejemplo genéricos si la BD está vacía. |
 | `CASAPANEL_CONFIG` | *(vacío)* | Ruta a tu `config.json` privado con servicios/contactos. |
 
-### Servicios y contactos (`config.json`)
+### Contactos (y servicios opcionales) en `config.json`
 
 Copia `config.example.json` a `config.json` (ignorado por Git) y edítalo:
 
@@ -194,7 +259,7 @@ Copia `config.example.json` a `config.json` (ignorado por Git) y edítalo:
 }
 ```
 
-Consejo de monitorización: si tus servicios están tras un proxy con geo-bloqueo o autenticación, el chequeo puede recibir un `403`/`401` y marcarlos offline aunque funcionen. En ese caso monitoriza las **URLs internas** (red local/Docker) o permite la IP del panel en tu proxy. Ver [docs/zoraxy.md](docs/zoraxy.md).
+Lo importante aquí son los **contactos** (página Familia). La lista `servicios` es opcional y solo alimenta la API `/api/services` para quien quiera integrarla con otra herramienta; CasaPanel no la muestra en su interfaz, porque para eso ya está Homarr.
 
 ---
 
@@ -230,13 +295,13 @@ Guía paso a paso y notas de geo-bloqueo: [docs/zoraxy.md](docs/zoraxy.md).
 
 ## 👨‍👩‍👧 Uso para padres (y para cualquiera)
 
-1. Abre el panel y pulsa **«🔎 Letra grande»** una vez: queda guardado en ese navegador.
-2. Guarda la página en la pantalla de inicio del móvil/tablet («Añadir a pantalla de inicio») para abrirla como una app.
-3. Lo importante está arriba: recordatorios de hoy/mañana y si los servicios están en verde.
-4. Para la compra: escribe el producto, pulsa **Añadir**; en el súper, pulsa **✔ Comprado** en cada cosa.
-5. Si algo sale 🔴 rojo en Servicios, avisa a quien lleve el servidor: el panel ya le dice qué falla.
+1. Déjales en su tablet un acceso directo a `#/recordatorios` (o a `#/ayuda`) y activa una vez **«Aa Letra grande»**.
+2. La página **Ayuda** (`#/ayuda`) explica cada tarjeta en lenguaje llano, con pasos numerados y qué hacer si algo no funciona.
+3. Para la compra: escribe el producto, pulsa **Añadir**; en el súper, toca el cuadrado grande de cada cosa al meterla en el carro.
+4. Si algo no carga, la propia página de Ayuda les dice el orden: esperar, reabrir, mirar el wifi y, si sigue, llamar desde **Familia**.
 
 ---
+
 
 ## 🔌 API JSON
 
@@ -248,8 +313,8 @@ Todas las rutas devuelven JSON con `{"ok": true, ...}`. Si hay PIN, primero hay 
 | GET | `/api/auth/status` | Si hay PIN y si tu sesión es válida. |
 | POST | `/api/login` | `{"pin": "1234"}` → cookie de sesión HttpOnly. |
 | POST | `/api/logout` | Cierra la sesión. |
-| GET | `/api/services` | Servicios con su último estado conocido. |
-| POST | `/api/services/check` | Fuerza un chequeo ahora y devuelve los estados. |
+| GET | `/api/services` | (Opcional, sin interfaz) Servicios con su último estado conocido. |
+| POST | `/api/services/check` | (Opcional, sin interfaz) Fuerza un chequeo ahora y devuelve los estados. |
 | GET | `/api/system` | CPU, memoria, disco, uptime, temperatura. |
 | GET | `/api/contacts` | Contactos de emergencia configurados. |
 | GET / POST / DELETE | `/api/shopping` | Listar / añadir `{"nombre","cantidad","categoria"}` / borrar comprados. |
@@ -281,10 +346,7 @@ curl -b cookies.txt -H 'Content-Type: application/json' \
   http://localhost:8080/api/shopping
 curl -b cookies.txt http://localhost:8080/api/shopping
 
-# Estado de servicios y del sistema
-curl -b cookies.txt http://localhost:8080/api/services
-curl -b cookies.txt -X POST -H 'Content-Type: application/json' -d '{}' \
-  http://localhost:8080/api/services/check
+# Estado del sistema
 curl -b cookies.txt http://localhost:8080/api/system
 ```
 
@@ -300,17 +362,20 @@ casapanel-homelab/
 │   ├── config.py            # entorno + config.json privado
 │   ├── db.py                # SQLite, migraciones, datos de ejemplo
 │   ├── repositories.py      # CRUD: compra, tareas, recordatorios, notas
-│   ├── monitor.py           # chequeos HTTP de servicios
+│   ├── monitor.py           # chequeos HTTP (API opcional, sin interfaz)
 │   ├── system_metrics.py    # CPU/memoria/disco/uptime/temperatura
 │   ├── reminders.py         # próximos recordatorios
 │   ├── auth.py              # PIN y sesiones
 │   ├── server.py            # servidor HTTP y API JSON
-│   └── static/              # index.html, styles.css, app.js
-├── tests/                   # unittest: repos, recordatorios, monitor, API+PIN
+│   │   └── static/              # SPA: index.html, styles.css, app.js, manifest, sw.js, iconos
+├── tests/                   # unittest: repos, recordatorios, monitor, API+PIN, PWA
 ├── docs/
+│   ├── assets/              # vistas previas del README (SVG)
 │   ├── zoraxy.md            # publicar tras Zoraxy con geo-bloqueo
 │   └── seguridad.md         # PIN, backups, qué no subir a Git
-├── scripts/seed.py          # datos de ejemplo si la BD está vacía
+├── scripts/
+│   ├── seed.py              # datos de ejemplo si la BD está vacía
+│   └── generar_demo.py      # carpeta demo estática para enseñar la app
 ├── .github/workflows/ci.yml # tests + compileall en cada push/PR
 ├── Dockerfile               # usuario no root + healthcheck
 ├── docker-compose.yml
@@ -341,8 +406,8 @@ La suite cubre: CRUD y validación de los repositorios, cálculo de próximos re
 
 | Síntoma | Causa probable | Arreglo |
 |---|---|---|
-| Un servicio sale 🔴 pero funciona en el navegador | El proxy devuelve 401/403 al chequeo (geo-bloqueo o auth), o certificado autofirmado | Monitoriza la URL interna o permite la IP del panel en Zoraxy; revisa el campo `error` de la tarjeta |
-| Todo sale 🔴 | URLs de ejemplo `.example` sin cambiar | Crea tu `config.json` con tus subdominios reales |
+| La app instalada no se actualiza | El service worker sirve el esqueleto cacheado | Cierra y reabre la app; el shell se revalida y la API nunca se cachea |
+| Veo «Modo demo» y datos que no son los míos | Has abierto la dirección con `?demo=1` o la carpeta demo | Quita el `?demo=1` de la dirección para usar los datos reales |
 | `401 PIN requerido` en curl | Hay PIN y no has iniciado sesión | `POST /api/login` guardando la cookie (`-c`/`-b`) |
 | El puerto 8080 está ocupado | Otro servicio lo usa | Cambia `CASAPANEL_PUERTO_HOST` en `.env` (Compose) o `CASAPANEL_PORT` |
 | Temperatura «—» | El hardware no expone `/sys/class/thermal` | Normal en muchos PC/virtualizados; no es un error |
@@ -356,11 +421,9 @@ Logs: `docker compose logs -f casapanel` o la salida del proceso Python.
 ## 🗺️ Roadmap
 
 - [ ] Avisos (p. ej. ntfy/Telegram) cuando un servicio cae o toca un recordatorio.
-- [ ] Historial de disponibilidad de servicios (gráfica de 24 h / 7 días).
 - [ ] Editar elementos existentes desde la interfaz (ahora: añadir, marcar, borrar).
-- [ ] PWA instalable con icono y modo sin conexión para la lista de la compra.
 - [ ] Varios perfiles familiares con PIN por persona.
-- [ ] Widget de tiempo y calendario familiar (ICS) en «Hoy en casa».
+- [ ] Widget de tiempo y calendario familiar (ICS) en el Inicio.
 - [ ] Exportar/importar la base de datos desde el propio panel.
 
 ---

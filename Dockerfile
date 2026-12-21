@@ -15,6 +15,9 @@ RUN addgroup --system casapanel && adduser --system --ingroup casapanel casapane
 
 COPY app ./app
 COPY run.py ./run.py
+COPY scripts/generar_iconos.py ./scripts/generar_iconos.py
+# Iconos PNG de la PWA: se generan, no se guardan en el repo.
+RUN python scripts/generar_iconos.py
 
 USER casapanel
 EXPOSE 8080

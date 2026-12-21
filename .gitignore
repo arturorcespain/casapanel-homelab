@@ -22,3 +22,9 @@ htmlcov/
 .DS_Store
 .idea/
 .vscode/
+
+# Demo estática generada (scripts/generar_demo.py); la de docs/demo sí va al repo
+/demo/
+
+# Iconos PNG generados (scripts/generar_iconos.py)
+app/static/icon-*.png

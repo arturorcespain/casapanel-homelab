@@ -6,8 +6,34 @@ y el versionado es [semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-21
+
 ### Añadido
-- Roadmap en el README: avisos, historial de disponibilidad, PWA y perfiles.
+- Rediseño completo del frontend: SPA visual e intuitiva donde cada
+  aplicación tiene su propia página con ruta directa compartible
+  (`#/inicio`, `#/compra`, `#/tareas`, `#/recordatorios`, `#/notas`,
+  `#/familia`, `#/sistema`, `#/ayuda`), su color y su interfaz.
+- Inicio como lanzador: saludo según la hora, reloj en vivo, resumen del
+  día y tarjetas grandes con contadores en vivo.
+- Página de Ayuda para padres en lenguaje llano, con pasos numerados,
+  explicación de cada tarjeta y qué hacer si algo no funciona.
+- Responsive real: barra inferior en móvil (5 accesos + «Más»), raíl de
+  iconos en tablet y barra lateral completa en ordenador.
+- Modo claro/oscuro y modo accesible (letra grande + alto contraste),
+  persistentes y combinables; toasts, skeletons y transiciones suaves
+  con respeto a `prefers-reduced-motion`.
+- PWA instalable: manifest con accesos directos, iconos SVG/PNG propios
+  y service worker que cachea solo el shell, nunca la API.
+- Modo demo (`?demo=1` o carpeta estática con
+  `scripts/generar_demo.py`): datos de ejemplo en memoria e
+  interacciones funcionando para enseñar la app sin instalarla.
+- Vistas previas del diseño en `docs/assets/` incrustadas en el README.
+
+### Cambiado
+- CasaPanel se centra en lo familiar: la monitorización de servicios
+  sale de la interfaz (para eso está Homarr) y queda solo como API
+  opcional (`/api/services`) sin pantalla propia. Sistema queda como
+  página secundaria informativa.
 
 ## [0.1.0] - 2026-12-21
 
